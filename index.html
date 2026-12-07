@@ -1,0 +1,1123 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>耳だけ音楽シャドーイング（散歩用）</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --card2: #273549;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --accent2: #22c55e;
+    --warn: #f59e0b;
+    --danger: #ef4444;
+    --border: #334155;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    font-family: "Hiragino Kaku Gothic ProN", "Meiryo", system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    padding-bottom: 90px;
+  }
+  header {
+    padding: 14px 16px;
+    background: #0b1120;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  header h1 {
+    font-size: 16px;
+    margin: 0;
+    color: var(--accent);
+  }
+  .wake-badge {
+    font-size: 11px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: var(--card2);
+    color: var(--muted);
+  }
+  .wake-badge.on {
+    background: rgba(34, 197, 94, 0.2);
+    color: var(--accent2);
+  }
+  .container {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 14px;
+  }
+  .tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .tab-btn {
+    flex: 1;
+    padding: 10px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--muted);
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: bold;
+    cursor: pointer;
+  }
+  .tab-btn.active {
+    background: var(--accent);
+    color: #0b1120;
+    border-color: var(--accent);
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+  .card h2 {
+    font-size: 14px;
+    margin: 0 0 10px 0;
+    color: var(--muted);
+  }
+  .status-banner {
+    text-align: center;
+    padding: 14px;
+    border-radius: 12px;
+    background: #0b1120;
+    border: 1px solid var(--border);
+    margin-bottom: 14px;
+  }
+  .step-pill {
+    display: inline-block;
+    font-size: 12px;
+    font-weight: bold;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: rgba(56, 189, 248, 0.2);
+    color: var(--accent);
+    margin-bottom: 8px;
+  }
+  .phrase-en {
+    font-size: 20px;
+    font-weight: bold;
+    margin: 6px 0;
+    word-break: break-word;
+  }
+  .phrase-ja {
+    font-size: 15px;
+    color: #cbd5e1;
+    margin: 4px 0;
+  }
+  .phrase-note {
+    font-size: 13px;
+    color: var(--warn);
+    margin-top: 8px;
+    background: rgba(245, 158, 11, 0.1);
+    padding: 8px 10px;
+    border-radius: 8px;
+    text-align: left;
+  }
+  .big-controls {
+    display: grid;
+    grid-template-columns: 1fr 1.6fr 1fr;
+    gap: 10px;
+    margin: 14px 0;
+  }
+  button.ctrl {
+    padding: 18px 10px;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    background: var(--card2);
+    color: var(--text);
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+  }
+  button.ctrl.primary {
+    background: var(--accent2);
+    color: #052e16;
+    border-color: var(--accent2);
+    font-size: 18px;
+  }
+  button.ctrl.stop {
+    background: var(--danger);
+    color: #fff;
+    border-color: var(--danger);
+  }
+  .row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  label.check {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    background: var(--card2);
+    padding: 6px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  select, input[type="text"], input[type="number"], textarea {
+    width: 100%;
+    padding: 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: #0b1120;
+    color: var(--text);
+    font-size: 14px;
+  }
+  textarea { min-height: 110px; font-family: monospace; font-size: 12px; }
+  .small-btn {
+    padding: 8px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--card2);
+    color: var(--text);
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .small-btn.accent {
+    background: var(--accent);
+    color: #0b1120;
+    border-color: var(--accent);
+    font-weight: bold;
+  }
+  .phrase-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .phrase-item {
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: #0b1120;
+    border: 1px solid var(--border);
+    cursor: pointer;
+  }
+  .phrase-item.active {
+    border-color: var(--accent);
+    background: rgba(56, 189, 248, 0.12);
+  }
+  .phrase-item .meta {
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .hidden { display: none !important; }
+  #yt-wrap {
+    width: 100%;
+    aspect-ratio: 16/9;
+    background: #000;
+    border-radius: 10px;
+    overflow: hidden;
+    margin-top: 8px;
+  }
+  #yt-wrap.compact {
+    height: 120px;
+    aspect-ratio: auto;
+  }
+  audio { width: 100%; margin-top: 8px; }
+  .hint { font-size: 12px; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>耳だけ音楽シャドーイング</h1>
+  <span id="wakeBadge" class="wake-badge">画面ロック防止: OFF</span>
+</header>
+
+<div class="container">
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('walk')">散歩プレイヤー</button>
+    <button class="tab-btn" onclick="switchTab('edit')">曲・フレーズ設定</button>
+  </div>
+
+  <!-- 散歩プレイヤータブ -->
+  <div id="tab-walk">
+    <div class="card">
+      <h2>曲セットを選ぶ</h2>
+      <div class="row">
+        <select id="songSelect" onchange="selectSong(this.value)"></select>
+      </div>
+      <div class="row" style="margin-bottom:0;">
+        <span class="hint" id="sourceSummary">音源: 未設定（ガイド音声のみで動作）</span>
+      </div>
+    </div>
+
+    <div class="status-banner">
+      <div class="step-pill" id="stepLabel">待機中</div>
+      <div class="phrase-en" id="dispEn">再生を押すと耳だけで始まります</div>
+      <div class="phrase-ja" id="dispJa">意味 → 単語・音の解説 → ゆっくり英語 → 曲0.8倍 → 原速</div>
+      <div class="phrase-note" id="dispNote">ポイント: 画面を見ずにポケットに入れて散歩できます（YouTube再生時は画面オン推奨）。</div>
+    </div>
+
+    <div class="big-controls">
+      <button class="ctrl" onclick="prevPhrase()">◀ 前へ</button>
+      <button class="ctrl primary" id="playBtn" onclick="togglePlay()">▶ 散歩スタート</button>
+      <button class="ctrl" onclick="nextPhrase()">次へ ▶</button>
+    </div>
+
+    <div class="card">
+      <h2>耳だけ5ステップ設定</h2>
+      <div class="row">
+        <label class="check"><input type="checkbox" id="optMeaning" checked> ① 日本語の意味</label>
+        <label class="check"><input type="checkbox" id="optNote" checked> ② 単語・音のつながり</label>
+        <label class="check"><input type="checkbox" id="optSlowEn" checked> ③ ゆっくり英語＋真似</label>
+        <label class="check"><input type="checkbox" id="optSongSlow" checked> ④ 曲 0.8倍速＋真似</label>
+        <label class="check"><input type="checkbox" id="optSongNorm" checked> ⑤ 曲 1.0倍速</label>
+        <label class="check"><input type="checkbox" id="optLoopAll" checked> 全フレーズをループ</label>
+      </div>
+      <div class="row" style="margin-bottom:0;">
+        <span class="hint">真似する間（秒）:</span>
+        <input type="number" id="pauseSec" value="3.5" step="0.5" min="1" max="10" style="width:80px;">
+        <span class="hint">英語読み速度:</span>
+        <input type="number" id="enRate" value="0.8" step="0.05" min="0.5" max="1.2" style="width:80px;">
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>音源プレイヤー（YouTube / 手持ちMP3）</h2>
+      <div id="ytContainer" class="hidden">
+        <div id="yt-wrap" class="compact"><div id="ytPlayer"></div></div>
+      </div>
+      <div id="audioContainer" class="hidden">
+        <audio id="localAudio" controls></audio>
+      </div>
+      <div class="row" style="margin-top:10px; margin-bottom:0;">
+        <label class="small-btn">
+          手持ち音声(MP3等)を読み込む
+          <input type="file" id="audioFileInput" accept="audio/*" style="display:none;" onchange="loadLocalAudio(event)">
+        </label>
+        <button class="small-btn" onclick="speakTest()">音声ガイドのテスト</button>
+      </div>
+      <p class="hint" style="margin:8px 0 0 0;">
+        ※スマホでは最初に「散歩スタート」を押すことで音声ガイドと音源が有効になります。手持ちMP3なら画面オフでも止まりにくいです。
+      </p>
+    </div>
+
+    <div class="card">
+      <h2>この曲のフレーズ一覧（タップでそこから開始）</h2>
+      <div id="phraseList" class="phrase-list"></div>
+    </div>
+  </div>
+
+  <!-- 曲・フレーズ設定タブ -->
+  <div id="tab-edit" class="hidden">
+    <div class="card">
+      <h2>曲の基本設定</h2>
+      <div class="row">
+        <input type="text" id="editTitle" placeholder="曲名（例: 好きな英語曲 #1）">
+      </div>
+      <div class="row">
+        <input type="text" id="editYoutube" placeholder="YouTube URL または 動画ID（空欄ならガイド音声のみ／MP3再生）">
+      </div>
+      <div class="row">
+        <button class="small-btn accent" onclick="saveSongMeta()">曲設定を保存</button>
+        <button class="small-btn" onclick="createNewSong()">新しい曲を追加</button>
+        <button class="small-btn" onclick="deleteCurrentSong()" style="color:var(--danger);">この曲を削除</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>フレーズを追加（1行ずつ）</h2>
+      <div class="row"><input type="text" id="addEn" placeholder="英語フレーズ（例: Let it go and breathe easy）"></div>
+      <div class="row"><input type="text" id="addJa" placeholder="日本語の意味（例: 手放して気楽に深呼吸しよう）"></div>
+      <div class="row"><input type="text" id="addNote" placeholder="単語・音のつながり解説（例: let it go はレリゴーとつながります）"></div>
+      <div class="row">
+        <input type="number" id="addStart" placeholder="開始秒（例: 42）" step="0.5" min="0" style="flex:1;">
+        <button class="small-btn" onclick="captureTime('addStart')">今の秒をセット</button>
+        <input type="number" id="addEnd" placeholder="終了秒（例: 48）" step="0.5" min="0" style="flex:1;">
+        <button class="small-btn" onclick="captureTime('addEnd')">今の秒をセット</button>
+      </div>
+      <button class="small-btn accent" onclick="addPhrase()">フレーズを追加</button>
+    </div>
+
+    <div class="card">
+      <h2>歌詞・LRC（時間付き）を一括貼り付けして全行登録（個人用）</h2>
+      <p class="hint" style="margin-top:0;">
+        手元の歌詞テキストや LRC（<code>[00:15.0] 英語</code>）を貼るだけで、1行ずつ自動でフレーズ化します。<br>
+        <code>英語 | 日本語の意味 | 音のつながり解説</code> の区切りで貼れば、意味と解説も一気に登録できます。
+      </p>
+      <textarea id="bulkLyricsBox" placeholder="[00:15.0] 英語フレーズ | 日本語の意味 | 音のつながり解説&#10;[00:22.0] 次のフレーズ | 次の意味"></textarea>
+      <div class="row" style="margin-top:10px; margin-bottom:0;">
+        <button class="small-btn accent" onclick="importBulkLyrics(false)">今の曲に全行を追加</button>
+        <button class="small-btn" onclick="importBulkLyrics(true)">今の曲を入れ替え</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>AIが作った学習データ（JSON）を一括読み込み・書き出し</h2>
+      <p class="hint" style="margin-top:0;">
+        Antigravity に「この曲のシャドーイング用JSONを作って」と頼んで、ここに貼り付けて読み込むだけで曲セットを追加できます。
+      </p>
+      <textarea id="jsonBox" placeholder='{"title":"曲名","youtubeUrl":"https://youtu.be/...","phrases":[{"en":"...","ja":"...","note":"...","start":10,"end":16}]}'></textarea>
+      <div class="row" style="margin-top:10px; margin-bottom:0;">
+        <button class="small-btn accent" onclick="importSongJson()">JSONから曲を追加</button>
+        <button class="small-btn" onclick="exportCurrentJson()">今の曲をJSONで表示</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = "music_shadowing_songs_v2";
+
+const DEFAULT_SONGS = [
+  {
+    id: "prema-04-love-like-this",
+    title: "Prema #4 Love Like This（藤井風）",
+    youtubeUrl: "https://www.youtube.com/watch?v=jY_rYnvfKO0",
+    phrases: [
+      {
+        en: "Love like this",
+        ja: "こんな愛（こういう形の愛）",
+        note: "like this は「ライク・ディス」より k が軽く落ちて「ライッ・ディス」に近く聞こえます。まずはタイトルの音の響きを0.8倍速でつかみましょう。",
+        start: 0,
+        end: 20
+      }
+    ]
+  },
+  {
+    id: "prema-01-casket-girl",
+    title: "Prema #1 Casket Girl（藤井風）",
+    youtubeUrl: "https://www.youtube.com/watch?v=cf2krp4Gl9E",
+    phrases: [
+      {
+        en: "Casket girl",
+        ja: "棺（ひつぎ）の中の少女（閉じこもった心の比喩）",
+        note: "casket は「キャスケット（棺・小箱）」。t の音は語尾で弱くなり「キャスケッ・ガール」のように繋がります。",
+        start: 0,
+        end: 20
+      }
+    ]
+  },
+  {
+    id: "prema-02-i-need-u-back",
+    title: "Prema #2 I Need U Back（藤井風）",
+    youtubeUrl: "https://www.youtube.com/watch?v=O7-0WvsNFiA",
+    phrases: [
+      {
+        en: "I need you back",
+        ja: "あなたに戻ってきてほしい（また君が必要だ）",
+        note: "need you は d と y がくっついて「ニージュ（need ya）」のように聞こえる定番の音のつながりです。",
+        start: 0,
+        end: 20
+      }
+    ]
+  },
+  {
+    id: "prema-03-hachiko",
+    title: "Prema #3 Hachikō（藤井風）",
+    youtubeUrl: "https://www.youtube.com/watch?v=QLAif0S_ud8",
+    phrases: [
+      {
+        en: "Waiting for you like Hachikō",
+        ja: "ハチ公のようにあなたを待っている",
+        note: "waiting for you は t が軽くら行っぽくなり「ウェイリン・フォー・ユー」のように滑らかに繋がります。",
+        start: 0,
+        end: 20
+      }
+    ]
+  },
+  {
+    id: "prema-05-prema",
+    title: "Prema #5 Prema（藤井風）",
+    youtubeUrl: "https://www.youtube.com/watch?v=Qxp-TYiShH0",
+    phrases: [
+      {
+        en: "Prema means pure love",
+        ja: "Prema（プレーマ）は「純粋な愛・無条件の愛」という意味",
+        note: "サンスクリット語で「至高の愛・無条件の愛」を表す言葉です。曲全体がこのテーマで歌われています。",
+        start: 0,
+        end: 20
+      }
+    ]
+  },
+  {
+    id: "prema-06-it-aint-over",
+    title: "Prema #6 It Ain't Over（藤井風）",
+    youtubeUrl: "https://www.youtube.com/watch?v=a2iohBRFrlc",
+    phrases: [
+      {
+        en: "It ain't over",
+        ja: "まだ終わっていないよ",
+        note: "ain't は is not の口語表現。it ain't over は t が繋がって「イッ・エイン・オーヴァー」→「イレイノーヴァー」のように1語に聞こえます。",
+        start: 0,
+        end: 20
+      }
+    ]
+  },
+  {
+    id: "prema-07-you",
+    title: "Prema #7 You（藤井風）",
+    youtubeUrl: "https://www.youtube.com/watch?v=Pxv7cfxyE7k",
+    phrases: [
+      {
+        en: "It's all about you",
+        ja: "すべてはあなたのこと（あなた次第）",
+        note: "all about you は「オーラバウチュ」のように l と a、t と y が一気にくっつく英語らしいリズムです。",
+        start: 0,
+        end: 20
+      }
+    ]
+  },
+  {
+    id: "prema-08-okay-goodbye",
+    title: "Prema #8 Okay, Goodbye（藤井風）",
+    youtubeUrl: "https://www.youtube.com/watch?v=EAtRDZQLsgk",
+    phrases: [
+      {
+        en: "Okay, goodbye",
+        ja: "わかった、さよなら",
+        note: "goodbye の d ははっきり発音せず、息を止める感じで「グッバイ」と短く切れます。",
+        start: 0,
+        end: 20
+      }
+    ]
+  },
+  {
+    id: "prema-09-forever-young",
+    title: "Prema #9 Forever Young（藤井風）",
+    youtubeUrl: "https://www.youtube.com/watch?v=tU953HcYdxU",
+    phrases: [
+      {
+        en: "Forever young",
+        ja: "いつまでも若く（心は変わらないまま）",
+        note: "forever は r の音が2回入るため、舌を巻く感じで「フォレヴァー・ヤング」と繋げて発音します。",
+        start: 0,
+        end: 20
+      }
+    ]
+  },
+  {
+    id: "sample-walk-01",
+    title: "【お試し】耳だけ5ステップ体験サンプル（ガイド音声のみ）",
+    youtubeUrl: "",
+    phrases: [
+      {
+        en: "Let it go and take it easy.",
+        ja: "もう手放して、気楽にいこう。",
+        note: "let it go は「レット・イット・ゴー」ではなく、tがら行になって「レリゴー」とつながります。take it easy も「テイキリィージー」と1語のように聞こえます。",
+        start: 0,
+        end: 0
+      },
+      {
+        en: "I'm gonna find my own way.",
+        ja: "自分なりの道を見つけていくよ。",
+        note: "going to が短くなって gonna（ガナ）になります。find my の d はほとんど消えて「ファインマイ」に近づきます。",
+        start: 0,
+        end: 0
+      },
+      {
+        en: "Whatever happens, it's gonna be alright.",
+        ja: "何が起きても、きっと大丈夫だよ。",
+        note: "whatever は「ワレヴァー」のように t が軽く響きます。be alright は「ビオーライ」と音が滑らかにつながります。",
+        start: 0,
+        end: 0
+      }
+    ]
+  }
+];
+
+let songs = [];
+let currentSongId = null;
+let currentIdx = 0;
+let isPlaying = false;
+let runToken = 0;
+let ytPlayer = null;
+let ytReady = false;
+let wakeLock = null;
+let localAudioUrl = null;
+
+// YouTube IFrame API 読み込み
+const tag = document.createElement("script");
+tag.src = "https://www.youtube.com/iframe_api";
+document.head.appendChild(tag);
+
+window.onYouTubeIframeAPIReady = function() {
+  ytReady = true;
+  setupMediaForCurrentSong();
+};
+
+function loadSongs() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    songs = raw ? JSON.parse(raw) : JSON.parse(JSON.stringify(DEFAULT_SONGS));
+    if (!Array.isArray(songs) || songs.length === 0) {
+      songs = JSON.parse(JSON.stringify(DEFAULT_SONGS));
+    }
+  } catch (e) {
+    songs = JSON.parse(JSON.stringify(DEFAULT_SONGS));
+  }
+  currentSongId = songs[0].id;
+}
+
+function saveSongs() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(songs));
+}
+
+function getCurrentSong() {
+  return songs.find(s => s.id === currentSongId) || songs[0];
+}
+
+function extractYoutubeId(input) {
+  if (!input) return "";
+  const s = input.trim();
+  if (/^[a-zA-Z0-9_-]{11}$/.test(s)) return s;
+  const m = s.match(/(?:v=|youtu\.be\/|shorts\/|embed\/)([a-zA-Z0-9_-]{11})/);
+  return m ? m[1] : "";
+}
+
+function switchTab(name) {
+  document.getElementById("tab-walk").classList.toggle("hidden", name !== "walk");
+  document.getElementById("tab-edit").classList.toggle("hidden", name !== "edit");
+  document.querySelectorAll(".tab-btn").forEach((b, i) => {
+    b.classList.toggle("active", (i === 0 && name === "walk") || (i === 1 && name === "edit"));
+  });
+  if (name === "edit") fillEditFields();
+}
+
+function renderSongSelect() {
+  const sel = document.getElementById("songSelect");
+  sel.innerHTML = "";
+  songs.forEach(s => {
+    const opt = document.createElement("option");
+    opt.value = s.id;
+    opt.textContent = `${s.title}（${s.phrases.length}フレーズ）`;
+    if (s.id === currentSongId) opt.selected = true;
+    sel.appendChild(opt);
+  });
+}
+
+function renderPhraseList() {
+  const song = getCurrentSong();
+  const list = document.getElementById("phraseList");
+  list.innerHTML = "";
+  song.phrases.forEach((p, idx) => {
+    const div = document.createElement("div");
+    div.className = "phrase-item" + (idx === currentIdx ? " active" : "");
+    const timeTxt = (p.end > p.start) ? ` [${p.start}s - ${p.end}s]` : " [音源区間なし]";
+    div.innerHTML = `
+      <div class="meta">#${idx + 1}${timeTxt}</div>
+      <div style="font-weight:bold;">${escapeHtml(p.en)}</div>
+      <div style="font-size:13px; color:#cbd5e1;">${escapeHtml(p.ja)}</div>
+    `;
+    div.onclick = () => {
+      currentIdx = idx;
+      updateDisplay();
+      if (isPlaying) {
+        stopPlayback(false);
+        startPlayback();
+      }
+    };
+    list.appendChild(div);
+  });
+}
+
+function escapeHtml(str) {
+  return String(str || "").replace(/[&<>"']/g, c => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"
+  }[c]));
+}
+
+function selectSong(id) {
+  stopPlayback(true);
+  currentSongId = id;
+  currentIdx = 0;
+  setupMediaForCurrentSong();
+  renderPhraseList();
+  updateDisplay();
+  fillEditFields();
+}
+
+function setupMediaForCurrentSong() {
+  const song = getCurrentSong();
+  const ytId = extractYoutubeId(song.youtubeUrl);
+  const ytCont = document.getElementById("ytContainer");
+  const audCont = document.getElementById("audioContainer");
+  const summary = document.getElementById("sourceSummary");
+
+  if (localAudioUrl) {
+    audCont.classList.remove("hidden");
+    ytCont.classList.add("hidden");
+    summary.textContent = "音源: 手持ち音声ファイル（画面オフでも安定）";
+    return;
+  }
+
+  audCont.classList.add("hidden");
+  if (ytId) {
+    ytCont.classList.remove("hidden");
+    summary.textContent = `音源: YouTube (${ytId})`;
+    if (ytReady) {
+      if (ytPlayer && typeof ytPlayer.loadVideoById === "function") {
+        ytPlayer.cueVideoById(ytId);
+      } else {
+        ytPlayer = new YT.Player("ytPlayer", {
+          height: "120",
+          width: "100%",
+          videoId: ytId,
+          playerVars: { playsinline: 1, rel: 0 }
+        });
+      }
+    }
+  } else {
+    ytCont.classList.add("hidden");
+    summary.textContent = "音源: なし（日本語意味＋単語解説＋英語音声で練習）";
+  }
+}
+
+function loadLocalAudio(ev) {
+  const file = ev.target.files[0];
+  if (!file) return;
+  if (localAudioUrl) URL.revokeObjectURL(localAudioUrl);
+  localAudioUrl = URL.createObjectURL(file);
+  const aud = document.getElementById("localAudio");
+  aud.src = localAudioUrl;
+  setupMediaForCurrentSong();
+}
+
+function updateDisplay(stepText) {
+  const song = getCurrentSong();
+  const p = song.phrases[currentIdx];
+  if (stepText) document.getElementById("stepLabel").textContent = stepText;
+  if (!p) {
+    document.getElementById("dispEn").textContent = "フレーズがありません";
+    document.getElementById("dispJa").textContent = "「曲・フレーズ設定」から追加してください";
+    document.getElementById("dispNote").textContent = "";
+    return;
+  }
+  document.getElementById("dispEn").textContent = p.en;
+  document.getElementById("dispJa").textContent = p.ja;
+  document.getElementById("dispNote").textContent = p.note || "（解説メモなし）";
+  renderPhraseList();
+}
+
+async function requestWakeLock() {
+  try {
+    if ("wakeLock" in navigator) {
+      wakeLock = await navigator.wakeLock.request("screen");
+      const b = document.getElementById("wakeBadge");
+      b.textContent = "画面ロック防止: ON";
+      b.classList.add("on");
+    }
+  } catch (e) {}
+}
+
+function releaseWakeLock() {
+  if (wakeLock) {
+    wakeLock.release().catch(() => {});
+    wakeLock = null;
+  }
+  const b = document.getElementById("wakeBadge");
+  b.textContent = "画面ロック防止: OFF";
+  b.classList.remove("on");
+}
+
+function speak(text, lang, rate, token) {
+  return new Promise(resolve => {
+    if (!text || token !== runToken) return resolve();
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = lang;
+    u.rate = rate;
+    u.onend = () => resolve();
+    u.onerror = () => resolve();
+    window.speechSynthesis.speak(u);
+  });
+}
+
+function sleep(ms, token) {
+  return new Promise(resolve => {
+    const start = Date.now();
+    const timer = setInterval(() => {
+      if (token !== runToken || Date.now() - start >= ms) {
+        clearInterval(timer);
+        resolve();
+      }
+    }, 100);
+  });
+}
+
+function playMediaSegment(startSec, endSec, rate, token) {
+  return new Promise(resolve => {
+    if (token !== runToken || !(endSec > startSec)) return resolve();
+
+    // ローカルMP3優先
+    if (localAudioUrl) {
+      const aud = document.getElementById("localAudio");
+      aud.playbackRate = rate;
+      aud.currentTime = startSec;
+      aud.play().catch(() => resolve());
+      const timer = setInterval(() => {
+        if (token !== runToken || aud.currentTime >= endSec || aud.paused) {
+          clearInterval(timer);
+          aud.pause();
+          resolve();
+        }
+      }, 100);
+      return;
+    }
+
+    // YouTube
+    const song = getCurrentSong();
+    const ytId = extractYoutubeId(song.youtubeUrl);
+    if (ytId && ytPlayer && typeof ytPlayer.seekTo === "function") {
+      try {
+        ytPlayer.setPlaybackRate(rate);
+        ytPlayer.seekTo(startSec, true);
+        ytPlayer.playVideo();
+      } catch (e) {
+        return resolve();
+      }
+      const timer = setInterval(() => {
+        if (token !== runToken) {
+          clearInterval(timer);
+          try { ytPlayer.pauseVideo(); } catch (e) {}
+          resolve();
+          return;
+        }
+        try {
+          const t = ytPlayer.getCurrentTime();
+          if (t >= endSec) {
+            clearInterval(timer);
+            ytPlayer.pauseVideo();
+            resolve();
+          }
+        } catch (e) {
+          clearInterval(timer);
+          resolve();
+        }
+      }, 120);
+      return;
+    }
+
+    resolve();
+  });
+}
+
+async function runLoop(token) {
+  const song = getCurrentSong();
+  if (!song || song.phrases.length === 0) {
+    stopPlayback(true);
+    return;
+  }
+
+  while (token === runToken) {
+    const p = song.phrases[currentIdx];
+    const pauseMs = Math.max(1000, parseFloat(document.getElementById("pauseSec").value || "3.5") * 1000);
+    const enRate = parseFloat(document.getElementById("enRate").value || "0.8");
+    const hasClip = (p.end > p.start) && (localAudioUrl || extractYoutubeId(song.youtubeUrl));
+
+    // Step 1: 日本語の意味
+    if (document.getElementById("optMeaning").checked && token === runToken) {
+      updateDisplay(`#${currentIdx + 1} ① 意味を聞く`);
+      await speak(`フレーズ${currentIdx + 1}。意味は、${p.ja}`, "ja-JP", 1.05, token);
+      await sleep(500, token);
+    }
+
+    // Step 2: 単語と音のつながり
+    if (document.getElementById("optNote").checked && p.note && token === runToken) {
+      updateDisplay(`#${currentIdx + 1} ② 単語と音のつながり`);
+      await speak(p.note, "ja-JP", 1.05, token);
+      await sleep(500, token);
+    }
+
+    // Step 3: ゆっくり英語＋真似
+    if (document.getElementById("optSlowEn").checked && token === runToken) {
+      updateDisplay(`#${currentIdx + 1} ③ ゆっくり英語を聞く`);
+      await speak(p.en, "en-US", enRate, token);
+      updateDisplay(`#${currentIdx + 1} ③ 声に出して真似する`);
+      await sleep(pauseMs, token);
+      if (token === runToken) {
+        updateDisplay(`#${currentIdx + 1} ③ もう1回英語`);
+        await speak(p.en, "en-US", Math.min(1.0, enRate + 0.15), token);
+        await sleep(pauseMs, token);
+      }
+    }
+
+    // Step 4: 曲 0.8倍速
+    if (hasClip && document.getElementById("optSongSlow").checked && token === runToken) {
+      updateDisplay(`#${currentIdx + 1} ④ 曲で聞く（0.8倍速）`);
+      await playMediaSegment(p.start, p.end, 0.8, token);
+      updateDisplay(`#${currentIdx + 1} ④ 曲のリズムで真似する`);
+      await sleep(pauseMs, token);
+    }
+
+    // Step 5: 曲 1.0倍速（原速）
+    if (hasClip && document.getElementById("optSongNorm").checked && token === runToken) {
+      updateDisplay(`#${currentIdx + 1} ⑤ 原速で一緒にシャドーイング`);
+      await playMediaSegment(p.start, p.end, 1.0, token);
+      await sleep(1200, token);
+    }
+
+    if (token !== runToken) break;
+
+    // 次のフレーズへ
+    if (currentIdx + 1 < song.phrases.length) {
+      currentIdx++;
+    } else if (document.getElementById("optLoopAll").checked) {
+      currentIdx = 0;
+    } else {
+      stopPlayback(true);
+      document.getElementById("stepLabel").textContent = "完了しました";
+      break;
+    }
+  }
+}
+
+function togglePlay() {
+  if (isPlaying) {
+    stopPlayback(true);
+  } else {
+    startPlayback();
+  }
+}
+
+function startPlayback() {
+  isPlaying = true;
+  runToken++;
+  const btn = document.getElementById("playBtn");
+  btn.textContent = "■ 停止";
+  btn.classList.remove("primary");
+  btn.classList.add("stop");
+  requestWakeLock();
+  runLoop(runToken);
+}
+
+function stopPlayback(updateUi) {
+  isPlaying = false;
+  runToken++;
+  window.speechSynthesis.cancel();
+  try { if (ytPlayer && ytPlayer.pauseVideo) ytPlayer.pauseVideo(); } catch (e) {}
+  const aud = document.getElementById("localAudio");
+  if (aud) aud.pause();
+  releaseWakeLock();
+  if (updateUi) {
+    const btn = document.getElementById("playBtn");
+    btn.textContent = "▶ 散歩スタート";
+    btn.classList.remove("stop");
+    btn.classList.add("primary");
+    document.getElementById("stepLabel").textContent = "停止中";
+  }
+}
+
+function prevPhrase() {
+  const song = getCurrentSong();
+  if (!song || song.phrases.length === 0) return;
+  currentIdx = (currentIdx - 1 + song.phrases.length) % song.phrases.length;
+  updateDisplay();
+  if (isPlaying) { stopPlayback(false); startPlayback(); }
+}
+
+function nextPhrase() {
+  const song = getCurrentSong();
+  if (!song || song.phrases.length === 0) return;
+  currentIdx = (currentIdx + 1) % song.phrases.length;
+  updateDisplay();
+  if (isPlaying) { stopPlayback(false); startPlayback(); }
+}
+
+function speakTest() {
+  speak("音声ガイドのテストです。散歩しながら意味と単語を耳で覚えましょう。", "ja-JP", 1.05, runToken);
+}
+
+// 編集機能
+function fillEditFields() {
+  const song = getCurrentSong();
+  document.getElementById("editTitle").value = song.title || "";
+  document.getElementById("editYoutube").value = song.youtubeUrl || "";
+}
+
+function saveSongMeta() {
+  const song = getCurrentSong();
+  song.title = document.getElementById("editTitle").value.trim() || "無題の曲";
+  song.youtubeUrl = document.getElementById("editYoutube").value.trim();
+  saveSongs();
+  renderSongSelect();
+  setupMediaForCurrentSong();
+  alert("曲設定を保存しました。");
+}
+
+function createNewSong() {
+  const title = prompt("新しい曲セットの名前を入力してください（例: 藤井風 英語曲1）");
+  if (!title) return;
+  const s = { id: "song-" + Date.now(), title: title.trim(), youtubeUrl: "", phrases: [] };
+  songs.push(s);
+  currentSongId = s.id;
+  currentIdx = 0;
+  saveSongs();
+  renderSongSelect();
+  renderPhraseList();
+  fillEditFields();
+  setupMediaForCurrentSong();
+}
+
+function deleteCurrentSong() {
+  if (songs.length <= 1) {
+    alert("最後の1曲は削除できません。");
+    return;
+  }
+  if (!confirm("この曲セットを削除しますか？")) return;
+  songs = songs.filter(s => s.id !== currentSongId);
+  currentSongId = songs[0].id;
+  currentIdx = 0;
+  saveSongs();
+  renderSongSelect();
+  renderPhraseList();
+  fillEditFields();
+  setupMediaForCurrentSong();
+}
+
+function captureTime(inputId) {
+  let t = 0;
+  if (localAudioUrl) {
+    t = document.getElementById("localAudio").currentTime || 0;
+  } else if (ytPlayer && typeof ytPlayer.getCurrentTime === "function") {
+    try { t = ytPlayer.getCurrentTime() || 0; } catch (e) {}
+  }
+  document.getElementById(inputId).value = Math.round(t * 2) / 2;
+}
+
+function addPhrase() {
+  const en = document.getElementById("addEn").value.trim();
+  const ja = document.getElementById("addJa").value.trim();
+  const note = document.getElementById("addNote").value.trim();
+  const start = parseFloat(document.getElementById("addStart").value || "0") || 0;
+  const end = parseFloat(document.getElementById("addEnd").value || "0") || 0;
+  if (!en || !ja) {
+    alert("英語フレーズと日本語の意味は必須です。");
+    return;
+  }
+  const song = getCurrentSong();
+  song.phrases.push({ en, ja, note, start, end });
+  saveSongs();
+  renderSongSelect();
+  renderPhraseList();
+  document.getElementById("addEn").value = "";
+  document.getElementById("addJa").value = "";
+  document.getElementById("addNote").value = "";
+  document.getElementById("addStart").value = "";
+  document.getElementById("addEnd").value = "";
+  alert("フレーズを追加しました。");
+}
+
+function importBulkLyrics(replaceAll) {
+  const raw = document.getElementById("bulkLyricsBox").value;
+  const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  if (lines.length === 0) {
+    alert("テキストを貼り付けてください。");
+    return;
+  }
+  const parsed = [];
+  for (const line of lines) {
+    let start = 0;
+    let body = line;
+    const m = body.match(/^\[(\d{1,2}):(\d{2}(?:\.\d{1,2})?)\]\s*(.*)$/);
+    if (m) {
+      start = parseInt(m[1], 10) * 60 + parseFloat(m[2]);
+      body = m[3].trim();
+    }
+    if (!body) continue;
+    const parts = body.split("|").map(s => s.trim());
+    parsed.push({
+      en: parts[0] || "",
+      ja: parts[1] || "（意味メモ未入力）",
+      note: parts[2] || "",
+      start: Math.round(start * 10) / 10,
+      end: 0
+    });
+  }
+  // LRCタイムスタンプがある行は次の行の開始秒を終了秒に自動補完
+  for (let i = 0; i < parsed.length; i++) {
+    if (parsed[i].start > 0) {
+      if (i + 1 < parsed.length && parsed[i + 1].start > parsed[i].start) {
+        parsed[i].end = parsed[i + 1].start;
+      } else {
+        parsed[i].end = parsed[i].start + 6;
+      }
+    }
+  }
+  const song = getCurrentSong();
+  if (replaceAll) {
+    song.phrases = parsed;
+    currentIdx = 0;
+  } else {
+    song.phrases = song.phrases.concat(parsed);
+  }
+  saveSongs();
+  renderSongSelect();
+  renderPhraseList();
+  updateDisplay();
+  document.getElementById("bulkLyricsBox").value = "";
+  switchTab("walk");
+  alert(`${parsed.length}フレーズを一括登録しました。`);
+}
+
+function importSongJson() {
+  try {
+    const data = JSON.parse(document.getElementById("jsonBox").value.trim());
+    if (!data.title || !Array.isArray(data.phrases)) {
+      throw new Error("title と phrases（配列）が必要です");
+    }
+    const s = {
+      id: "song-" + Date.now(),
+      title: String(data.title),
+      youtubeUrl: String(data.youtubeUrl || ""),
+      phrases: data.phrases.map(p => ({
+        en: String(p.en || ""),
+        ja: String(p.ja || ""),
+        note: String(p.note || ""),
+        start: Number(p.start || 0),
+        end: Number(p.end || 0)
+      }))
+    };
+    songs.push(s);
+    currentSongId = s.id;
+    currentIdx = 0;
+    saveSongs();
+    renderSongSelect();
+    renderPhraseList();
+    setupMediaForCurrentSong();
+    updateDisplay();
+    switchTab("walk");
+    alert(`「${s.title}」を読み込みました（${s.phrases.length}フレーズ）。`);
+  } catch (e) {
+    alert("JSONの形式が正しくありません: " + e.message);
+  }
+}
+
+function exportCurrentJson() {
+  const song = getCurrentSong();
+  const out = {
+    title: song.title,
+    youtubeUrl: song.youtubeUrl,
+    phrases: song.phrases
+  };
+  document.getElementById("jsonBox").value = JSON.stringify(out, null, 2);
+}
+
+// 初期化
+loadSongs();
+renderSongSelect();
+renderPhraseList();
+setupMediaForCurrentSong();
+updateDisplay("待機中");
+</script>
+</body>
+</html>
