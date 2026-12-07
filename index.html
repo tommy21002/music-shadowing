@@ -255,8 +255,12 @@
       <div class="row">
         <select id="songSelect" onchange="selectSong(this.value)"></select>
       </div>
-      <div class="row" style="margin-bottom:0;">
+      <div class="row" style="margin-bottom:8px;">
         <span class="hint" id="sourceSummary">音源: 未設定（ガイド音声のみで動作）</span>
+      </div>
+      <div class="row" style="margin-bottom:0;">
+        <button class="small-btn accent" id="autoFetchBtn" onclick="autoFetchLyricsForCurrentSong()">全フレーズを自動取得（秒数つき）</button>
+        <span class="hint" id="autoFetchStatus"></span>
       </div>
     </div>
 
@@ -346,6 +350,21 @@
         <button class="small-btn" onclick="captureTime('addEnd')">今の秒をセット</button>
       </div>
       <button class="small-btn accent" onclick="addPhrase()">フレーズを追加</button>
+    </div>
+
+    <div class="card">
+      <h2>曲名から全フレーズを自動取得（LRCLIB・秒数つき）</h2>
+      <p class="hint" style="margin-top:0;">
+        公開データベース（LRCLIB）から秒数付きの全フレーズを取り込み、この端末のブラウザ内だけに保存します。
+      </p>
+      <div class="row">
+        <input type="text" id="lrcArtist" placeholder="アーティスト名（例: Fujii Kaze）" style="flex:1;">
+        <input type="text" id="lrcTrack" placeholder="曲名（例: Love Like This）" style="flex:1;">
+      </div>
+      <div class="row" style="margin-bottom:0;">
+        <button class="small-btn accent" onclick="autoFetchLyricsManual()">検索して全フレーズを取り込む</button>
+        <span class="hint" id="lrcManualStatus"></span>
+      </div>
     </div>
 
     <div class="card">
@@ -824,8 +843,8 @@ async function runLoop(token) {
     const enRate = parseFloat(document.getElementById("enRate").value || "0.8");
     const hasClip = (p.end > p.start) && (localAudioUrl || extractYoutubeId(song.youtubeUrl));
 
-    // Step 1: 日本語の意味
-    if (document.getElementById("optMeaning").checked && token === runToken) {
+    // Step 1: 日本語の意味（未入力時は自動スキップ）
+    if (document.getElementById("optMeaning").checked && p.ja && p.ja.trim() && p.ja !== "（意味メモ未入力）" && token === runToken) {
       updateDisplay(`#${currentIdx + 1} ① 意味を聞く`);
       await speak(`フレーズ${currentIdx + 1}。意味は、${p.ja}`, "ja-JP", 1.05, token);
       await sleep(500, token);
@@ -942,6 +961,11 @@ function fillEditFields() {
   const song = getCurrentSong();
   document.getElementById("editTitle").value = song.title || "";
   document.getElementById("editYoutube").value = song.youtubeUrl || "";
+  const guessed = guessTrackAndArtist(song.title || "");
+  const aEl = document.getElementById("lrcArtist");
+  const tEl = document.getElementById("lrcTrack");
+  if (aEl) aEl.value = guessed.artist;
+  if (tEl) tEl.value = guessed.track;
 }
 
 function saveSongMeta() {
@@ -1017,41 +1041,138 @@ function addPhrase() {
   alert("フレーズを追加しました。");
 }
 
-function importBulkLyrics(replaceAll) {
-  const raw = document.getElementById("bulkLyricsBox").value;
-  const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-  if (lines.length === 0) {
-    alert("テキストを貼り付けてください。");
-    return;
+function normalizeAscii(str) {
+  return (str || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+}
+
+function guessTrackAndArtist(rawTitle) {
+  let title = (rawTitle || "").trim();
+  let artist = "";
+  const paren = title.match(/[（(]([^）)]+)[）)]\s*$/);
+  if (paren) {
+    artist = paren[1].trim();
+    title = title.slice(0, paren.index).trim();
   }
+  if (artist === "藤井風" || artist.includes("藤井風")) artist = "Fujii Kaze";
+  // "Prema #4 Love Like This" のようなプレフィックスを除去
+  title = title.replace(/^[^#]*#\d+\s*/, "").trim();
+  return {
+    artist: normalizeAscii(artist),
+    track: normalizeAscii(title)
+  };
+}
+
+function parseLrcText(raw, defaultJa) {
+  const lines = (raw || "").split(/\r?\n/).map(l => l.trim()).filter(Boolean);
   const parsed = [];
   for (const line of lines) {
     let start = 0;
+    let hasTs = false;
     let body = line;
-    const m = body.match(/^\[(\d{1,2}):(\d{2}(?:\.\d{1,2})?)\]\s*(.*)$/);
+    const m = body.match(/^\[(\d{1,2}):(\d{2}(?:\.\d{1,3})?)\]\s*(.*)$/);
     if (m) {
       start = parseInt(m[1], 10) * 60 + parseFloat(m[2]);
+      hasTs = true;
       body = m[3].trim();
     }
-    if (!body) continue;
+    if (!body || /^[\s♪♫・\-—]+$/.test(body)) continue;
     const parts = body.split("|").map(s => s.trim());
     parsed.push({
       en: parts[0] || "",
-      ja: parts[1] || "（意味メモ未入力）",
+      ja: parts[1] !== undefined ? parts[1] : defaultJa,
       note: parts[2] || "",
       start: Math.round(start * 10) / 10,
-      end: 0
+      end: 0,
+      _hasTs: hasTs
     });
   }
-  // LRCタイムスタンプがある行は次の行の開始秒を終了秒に自動補完
   for (let i = 0; i < parsed.length; i++) {
-    if (parsed[i].start > 0) {
-      if (i + 1 < parsed.length && parsed[i + 1].start > parsed[i].start) {
-        parsed[i].end = parsed[i + 1].start;
+    if (parsed[i]._hasTs) {
+      if (i + 1 < parsed.length && parsed[i + 1]._hasTs && parsed[i + 1].start > parsed[i].start) {
+        parsed[i].end = Math.max(parsed[i + 1].start, Math.round((parsed[i].start + 1.5) * 10) / 10);
       } else {
-        parsed[i].end = parsed[i].start + 6;
+        parsed[i].end = Math.round((parsed[i].start + 6) * 10) / 10;
       }
     }
+    delete parsed[i]._hasTs;
+  }
+  return parsed;
+}
+
+async function fetchLyricsFromLrclib(artist, track, statusElId) {
+  const st = document.getElementById(statusElId);
+  if (st) st.textContent = "取得中...";
+  try {
+    let items = [];
+    if (artist && track) {
+      const qs = new URLSearchParams({ artist_name: artist, track_name: track });
+      const res = await fetch("https://lrclib.net/api/search?" + qs.toString());
+      if (res.ok) items = await res.json();
+    }
+    if ((!Array.isArray(items) || !items.some(x => x && x.syncedLyrics)) && track) {
+      const qs2 = new URLSearchParams({ q: (artist ? artist + " " : "") + track });
+      const res2 = await fetch("https://lrclib.net/api/search?" + qs2.toString());
+      if (res2.ok) items = await res2.json();
+    }
+    const hit = (Array.isArray(items) ? items : []).find(x => x && x.syncedLyrics);
+    if (!hit) {
+      if (st) st.textContent = "秒数つきフレーズが見つかりませんでした";
+      alert("秒数つきのフレーズが見つかりませんでした。「曲・フレーズ設定」タブでアーティスト名・曲名（英語）を調整して再検索してみてください。");
+      return;
+    }
+    const parsed = parseLrcText(hit.syncedLyrics, "");
+    if (parsed.length === 0) {
+      if (st) st.textContent = "取り込める行がありませんでした";
+      return;
+    }
+    const song = getCurrentSong();
+    song.phrases = parsed;
+    currentIdx = 0;
+    saveSongs();
+    renderSongSelect();
+    renderPhraseList();
+    updateDisplay("待機中");
+    if (st) st.textContent = `${parsed.length}フレーズを取り込みました`;
+    switchTab("walk");
+  } catch (e) {
+    if (st) st.textContent = "通信エラー";
+    alert("取得に失敗しました: " + (e && e.message ? e.message : String(e)));
+  }
+}
+
+async function autoFetchLyricsForCurrentSong() {
+  const song = getCurrentSong();
+  if (!song) return;
+  const { artist, track } = guessTrackAndArtist(song.title || "");
+  if (!track) {
+    alert("曲名から検索語を作れませんでした。「曲・フレーズ設定」タブから曲名を入れて検索してください。");
+    return;
+  }
+  const btn = document.getElementById("autoFetchBtn");
+  if (btn) btn.disabled = true;
+  try {
+    await fetchLyricsFromLrclib(artist, track, "autoFetchStatus");
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+async function autoFetchLyricsManual() {
+  const artist = (document.getElementById("lrcArtist").value || "").trim();
+  const track = (document.getElementById("lrcTrack").value || "").trim();
+  if (!track) {
+    alert("曲名を入力してください。");
+    return;
+  }
+  await fetchLyricsFromLrclib(artist, track, "lrcManualStatus");
+}
+
+function importBulkLyrics(replaceAll) {
+  const raw = document.getElementById("bulkLyricsBox").value;
+  const parsed = parseLrcText(raw, "（意味メモ未入力）");
+  if (parsed.length === 0) {
+    alert("テキストを貼り付けてください。");
+    return;
   }
   const song = getCurrentSong();
   if (replaceAll) {
