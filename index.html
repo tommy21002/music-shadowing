@@ -291,7 +291,7 @@
         <span class="hint">真似する間（秒）:</span>
         <input type="number" id="pauseSec" value="3.5" step="0.5" min="1" max="10" style="width:80px;">
         <span class="hint">英語読み速度:</span>
-        <input type="number" id="enRate" value="0.8" step="0.05" min="0.5" max="1.2" style="width:80px;">
+        <input type="number" id="enRate" value="0.6" step="0.05" min="0.4" max="1.2" style="width:80px;">
       </div>
       <div class="row" style="margin-bottom:6px;">
         <span class="hint" style="min-width:74px;">日本語の声:</span>
@@ -952,7 +952,7 @@ async function runLoop(token) {
   while (token === runToken) {
     const p = song.phrases[currentIdx];
     const pauseMs = Math.max(1000, parseFloat(document.getElementById("pauseSec").value || "3.5") * 1000);
-    const enRate = parseFloat(document.getElementById("enRate").value || "0.8");
+    const enRate = parseFloat(document.getElementById("enRate").value || "0.6");
     const hasClip = (p.end > p.start) && (localAudioUrl || extractYoutubeId(song.youtubeUrl));
 
     // Step 1: 日本語の意味（未入力時は自動スキップ）
