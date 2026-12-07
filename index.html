@@ -259,7 +259,7 @@
         <span class="hint" id="sourceSummary">音源: 未設定（ガイド音声のみで動作）</span>
       </div>
       <div class="row" style="margin-bottom:0;">
-        <button class="small-btn accent" id="autoFetchBtn" onclick="autoFetchLyricsForCurrentSong()">全フレーズを自動取得（秒数つき）</button>
+        <button class="small-btn accent" id="autoFetchBtn" onclick="autoFetchLyricsForCurrentSong()">全フレーズ自動取得（秒数・意味・解説）</button>
         <span class="hint" id="autoFetchStatus"></span>
       </div>
     </div>
@@ -1213,9 +1213,126 @@ function parseLrcText(raw, defaultJa) {
   return parsed;
 }
 
+const TR_CACHE_KEY = "music_shadowing_tr_cache_v1";
+
+function loadTrCache() {
+  try { return JSON.parse(localStorage.getItem(TR_CACHE_KEY) || "{}"); } catch (e) { return {}; }
+}
+
+function saveTrCache(cache) {
+  try {
+    const keys = Object.keys(cache);
+    if (keys.length > 600) {
+      keys.slice(0, keys.length - 500).forEach(k => delete cache[k]);
+    }
+    localStorage.setItem(TR_CACHE_KEY, JSON.stringify(cache));
+  } catch (e) {}
+}
+
+function generatePronunciationNote(en) {
+  const s = (en || "").trim();
+  if (!s) return "";
+  const lower = s.toLowerCase();
+  const tips = [];
+
+  const rules = [
+    [/\bgonna\b/i, "gonna は going to のくだけた音で「ゴナ」と短く言います"],
+    [/\bwanna\b/i, "wanna は want to が縮まった「ワナ」の音です"],
+    [/\bgotta\b/i, "gotta は got to が縮まった「ガタ」の音です"],
+    [/\bkinda\b/i, "kinda は kind of が縮まった「カインダ」の音です"],
+    [/\b('?cause|cuz)\b/i, "'cause は because の頭が落ちた「カズ」の音です"],
+    [/\b(need you|need u)\b/i, "need you は d と y がくっついて「ニージュ」に近く聞こえます"],
+    [/\b(want you|want u)\b/i, "want you は t と y がくっついて「ウォンチュ」に近く聞こえます"],
+    [/\b(got you|gotcha)\b/i, "got you は t と y が混ざって「ガッチャ」と聞こえます"],
+    [/\b(miss you|miss u)\b/i, "miss you は s と y がくっついて「ミッシュ」に近く聞こえます"],
+    [/\b(love you|love u)\b/i, "love you は「ラヴュ」のように滑らかにつながります"],
+    [/\b(did you|did u)\b/i, "did you は d と y が混ざって「ディジュ」と聞こえます"],
+    [/\b(don't you|don't u)\b/i, "don't you は「ドンチュ」のように1語っぽくつながります"],
+    [/\b(would you|could you)\b/i, "would/could you は d と y が混ざって「ウッジュ／クッジュ」と聞こえます"],
+    [/\blike (this|that)\b/i, "like this/that は k が軽く落ちて「ライッ・ディス」に近く聞こえます"],
+    [/\b(don't|can't|won't|didn't|couldn't|wouldn't)\b/i, "否定形の語尾の t ははっきり出さず、軽く息を止めるように発音します"],
+    [/\b[a-z]{3,}in'\b/i, "語尾の -in' は -ing の g を落とした自然な歌い方です"]
+  ];
+
+  for (const [re, msg] of rules) {
+    if (re.test(s)) {
+      tips.push(msg);
+      if (tips.length >= 2) break;
+    }
+  }
+
+  // 子音終わり＋母音始まりのリンキングを最大1組拾う
+  if (tips.length < 2) {
+    const words = s.replace(/[.,!?"()]/g, "").split(/\s+/).filter(Boolean);
+    const vowels = /^[aeiou]/i;
+    const consEnd = /[bcdfghjklmnpqrstvwxz]$/i;
+    for (let i = 0; i < words.length - 1; i++) {
+      const w1 = words[i], w2 = words[i + 1];
+      if (w1.length >= 2 && w2.length >= 1 && consEnd.test(w1) && vowels.test(w2)) {
+        tips.push(`「${w1} ${w2}」は語尾と次の頭が1語のように滑らかにつながります`);
+        break;
+      }
+    }
+  }
+
+  return tips.join("。");
+}
+
+async function translateEnToJa(en, cache) {
+  const key = (en || "").trim();
+  if (!key) return "";
+  // すでに日本語が中心の行はそのまま返す
+  if (/[\u3040-\u30ff\u4e00-\u9faf]/.test(key) && !/[a-zA-Z]{3,}/.test(key)) {
+    return key;
+  }
+  if (cache[key]) return cache[key];
+  try {
+    const qs = new URLSearchParams({ q: key, langpair: "en|ja" });
+    const res = await fetch("https://api.mymemory.translated.net/get?" + qs.toString());
+    if (!res.ok) return "";
+    const data = await res.json();
+    const tr = (data && data.responseData && data.responseData.translatedText) ? String(data.responseData.translatedText).trim() : "";
+    if (tr && !tr.toUpperCase().includes("MYMEMORY WARNING")) {
+      cache[key] = tr;
+      return tr;
+    }
+  } catch (e) {}
+  return "";
+}
+
+async function enrichPhrasesWithJaAndNotes(phrases, statusElId) {
+  const st = document.getElementById(statusElId);
+  const cache = loadTrCache();
+  // 1. まず音のつながり解説を全行へ即座に付与
+  for (const p of phrases) {
+    if (!p.note) p.note = generatePronunciationNote(p.en);
+  }
+  // 2. ユニークな英語行だけ日本語訳を取得（3並列）
+  const uniqueEn = [...new Set(phrases.filter(p => !p.ja).map(p => p.en.trim()).filter(Boolean))];
+  let done = 0;
+  let idx = 0;
+  const worker = async () => {
+    while (idx < uniqueEn.length) {
+      const myEn = uniqueEn[idx++];
+      await translateEnToJa(myEn, cache);
+      done++;
+      if (st) st.textContent = `日本語訳を作成中... (${done}/${uniqueEn.length})`;
+    }
+  };
+  const workers = Array.from({ length: Math.min(3, uniqueEn.length) }, () => worker());
+  await Promise.all(workers);
+  saveTrCache(cache);
+  for (const p of phrases) {
+    if (!p.ja) {
+      const tr = cache[p.en.trim()] || "";
+      if (tr) p.ja = tr;
+    }
+  }
+}
+
 async function fetchLyricsFromLrclib(artist, track, statusElId) {
   const st = document.getElementById(statusElId);
-  if (st) st.textContent = "取得中...";
+  if (st) st.textContent = "フレーズ取得中...";
   try {
     let items = [];
     if (artist && track) {
@@ -1239,6 +1356,7 @@ async function fetchLyricsFromLrclib(artist, track, statusElId) {
       if (st) st.textContent = "取り込める行がありませんでした";
       return;
     }
+    await enrichPhrasesWithJaAndNotes(parsed, statusElId);
     const song = getCurrentSong();
     song.phrases = parsed;
     currentIdx = 0;
@@ -1246,7 +1364,9 @@ async function fetchLyricsFromLrclib(artist, track, statusElId) {
     renderSongSelect();
     renderPhraseList();
     updateDisplay("待機中");
-    if (st) st.textContent = `${parsed.length}フレーズを取り込みました`;
+    const jaCount = parsed.filter(p => p.ja).length;
+    const noteCount = parsed.filter(p => p.note).length;
+    if (st) st.textContent = `${parsed.length}フレーズ取得（訳${jaCount}・解説${noteCount}）`;
     switchTab("walk");
   } catch (e) {
     if (st) st.textContent = "通信エラー";
