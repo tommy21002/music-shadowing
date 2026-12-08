@@ -992,9 +992,11 @@ function scoreVoice(v, isJa) {
     if (/(nanami|keita|o-ren|kyoko|hattori)/i.test(name)) s += 25;
     if (/(haruka|ichiro|ayumi|sayaka)/i.test(name)) s -= 40;
   } else {
+    const lang = (v.lang || "").toLowerCase();
+    if (lang === "en-us" || lang === "en_us") s += 120;
+    else if (lang === "en-gb" || lang === "en_gb") s += 40;
     if (/(aria|jenny|ava|emma|andrew|brian|samantha|nicky|guy|sonia)/i.test(name)) s += 25;
     if (/(david|zira|mark|compact|espeak)/i.test(name)) s -= 40;
-    if ((v.lang || "").toLowerCase() === "en-us") s += 10;
   }
   if (lower.includes("compact") || lower.includes("espeak")) s -= 50;
   return s;
