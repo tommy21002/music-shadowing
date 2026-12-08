@@ -297,6 +297,26 @@
     </div>
 
     <div class="card">
+      <h2>音源プレイヤー（YouTube / 手持ちMP3）</h2>
+      <div id="ytContainer" class="hidden">
+        <div id="yt-wrap" class="compact"><div id="ytPlayer"></div></div>
+      </div>
+      <div id="audioContainer" class="hidden">
+        <audio id="localAudio" controls></audio>
+      </div>
+      <div class="row" style="margin-top:10px; margin-bottom:0;">
+        <label class="small-btn">
+          手持ち音声(MP3等)を読み込む
+          <input type="file" id="audioFileInput" accept="audio/*" style="display:none;" onchange="loadLocalAudio(event)">
+        </label>
+        <button class="small-btn" onclick="speakTest()">音声ガイドのテスト</button>
+      </div>
+      <p class="hint" style="margin:8px 0 0 0;">
+        ※スマホでは最初に「スタート」を押すことで音声ガイドと音源が有効になります。手持ちMP3なら画面オフでも止まりにくいです。
+      </p>
+    </div>
+
+    <div class="card">
       <h2>読み上げ・シャドーイング設定</h2>
       <div class="row">
         <label class="check"><input type="checkbox" id="optMeaning" checked onchange="saveAppState()"> 日本語の意味</label>
@@ -328,26 +348,6 @@
       </div>
       <p class="hint" style="margin:6px 0 0 0;">
         ※自動で自然な声（Natural / Google / Enhanced等）を優先します。iPhoneは「設定 → アクセシビリティ → 読み上げコンテンツ → 声」で「拡張品質」を入れるとさらに人間らしくなります。
-      </p>
-    </div>
-
-    <div class="card">
-      <h2>音源プレイヤー（YouTube / 手持ちMP3）</h2>
-      <div id="ytContainer" class="hidden">
-        <div id="yt-wrap" class="compact"><div id="ytPlayer"></div></div>
-      </div>
-      <div id="audioContainer" class="hidden">
-        <audio id="localAudio" controls></audio>
-      </div>
-      <div class="row" style="margin-top:10px; margin-bottom:0;">
-        <label class="small-btn">
-          手持ち音声(MP3等)を読み込む
-          <input type="file" id="audioFileInput" accept="audio/*" style="display:none;" onchange="loadLocalAudio(event)">
-        </label>
-        <button class="small-btn" onclick="speakTest()">音声ガイドのテスト</button>
-      </div>
-      <p class="hint" style="margin:8px 0 0 0;">
-        ※スマホでは最初に「スタート」を押すことで音声ガイドと音源が有効になります。手持ちMP3なら画面オフでも止まりにくいです。
       </p>
     </div>
 
