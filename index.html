@@ -916,9 +916,14 @@ function renderPhraseList() {
       saveAppState();
       updateDisplay();
       updatePlayButtonLabel();
-      if (isPlaying) {
-        stopPlayback(false);
-        startPlayback();
+      if (isPlaying && (currentStage === 2 || currentStage === 3)) {
+        seekMediaToCurrentPhrase(true);
+      } else {
+        seekMediaToCurrentPhrase(false);
+        if (isPlaying) {
+          stopPlayback(false);
+          startPlayback();
+        }
       }
     };
     list.appendChild(div);
@@ -1322,10 +1327,56 @@ function updateSinglePhraseBanner(song, idx, stepText) {
   });
 }
 
+function getCurrentPhraseStartSec(song) {
+  if (!song || !song.phrases || song.phrases.length === 0) return 0;
+  const p = song.phrases[currentIdx];
+  if (p && typeof p.start === "number" && isFinite(p.start) && p.start >= 0) {
+    return p.start;
+  }
+  return 0;
+}
+
+function seekMediaToCurrentPhrase(keepPlaying) {
+  const song = getCurrentSong();
+  if (!song) return;
+  const startSec = getCurrentPhraseStartSec(song);
+
+  if (localAudioUrl) {
+    const aud = document.getElementById("localAudio");
+    if (aud) {
+      try {
+        aud.currentTime = startSec;
+        if (keepPlaying) aud.play().catch(() => {});
+      } catch (e) {}
+    }
+    return;
+  }
+
+  const ytId = extractYoutubeId(song.youtubeUrl);
+  if (ytId && ytPlayer) {
+    try {
+      const st = ytPlayer.getPlayerState ? ytPlayer.getPlayerState() : -1;
+      const wasPlaying = (st === 1 || st === 3);
+      if (keepPlaying || wasPlaying) {
+        if (typeof ytPlayer.seekTo === "function") {
+          ytPlayer.seekTo(startSec, true);
+          if (typeof ytPlayer.playVideo === "function") ytPlayer.playVideo();
+        }
+      } else if (typeof ytPlayer.cueVideoById === "function") {
+        ytPlayer.cueVideoById({ videoId: ytId, startSeconds: startSec });
+      } else if (typeof ytPlayer.seekTo === "function") {
+        ytPlayer.seekTo(startSec, true);
+        if (typeof ytPlayer.pauseVideo === "function") ytPlayer.pauseVideo();
+      }
+    } catch (e) {}
+  }
+}
+
 function playFullSongWithSync(rate, stepTitle, token) {
   return new Promise(resolve => {
     const song = getCurrentSong();
     if (!song || token !== runToken) return resolve();
+    const initialStartSec = (currentIdx > 0) ? getCurrentPhraseStartSec(song) : 0;
 
     let lastIdx = -1;
     const syncAt = (sec) => {
@@ -1340,7 +1391,7 @@ function playFullSongWithSync(rate, stepTitle, token) {
     if (localAudioUrl) {
       const aud = document.getElementById("localAudio");
       aud.playbackRate = rate;
-      aud.currentTime = 0;
+      aud.currentTime = initialStartSec;
       aud.play().catch(() => resolve());
       document.getElementById("stepLabel").textContent = stepTitle;
       const timer = setInterval(() => {
@@ -1364,7 +1415,7 @@ function playFullSongWithSync(rate, stepTitle, token) {
     if (ytId && ytPlayer && typeof ytPlayer.seekTo === "function") {
       try {
         ytPlayer.setPlaybackRate(rate);
-        ytPlayer.seekTo(0, true);
+        ytPlayer.seekTo(initialStartSec, true);
         ytPlayer.playVideo();
       } catch (e) {
         return resolve();
@@ -1425,6 +1476,7 @@ async function runFullSongStage(stage, token) {
       document.getElementById("stepLabel").textContent = `${label}を完了しました`;
       break;
     }
+    currentIdx = 0;
     await sleep(1200, token);
   }
 }
@@ -1465,27 +1517,37 @@ function stopPlayback(updateUi) {
 function prevPhrase() {
   const song = getCurrentSong();
   if (!song || song.phrases.length === 0) return;
-  const chunk = getChunkSize();
-  if (currentIdx - chunk >= 0) {
-    currentIdx -= chunk;
+  const step = (currentStage === 1) ? getChunkSize() : 1;
+  if (currentIdx - step >= 0) {
+    currentIdx -= step;
   } else {
-    currentIdx = Math.max(0, Math.floor((song.phrases.length - 1) / chunk) * chunk);
+    currentIdx = Math.max(0, Math.floor((song.phrases.length - 1) / step) * step);
   }
   saveAppState();
   updateDisplay();
   updatePlayButtonLabel();
-  if (isPlaying) { stopPlayback(false); startPlayback(); }
+  if (isPlaying && (currentStage === 2 || currentStage === 3)) {
+    seekMediaToCurrentPhrase(true);
+  } else {
+    seekMediaToCurrentPhrase(false);
+    if (isPlaying) { stopPlayback(false); startPlayback(); }
+  }
 }
 
 function nextPhrase() {
   const song = getCurrentSong();
   if (!song || song.phrases.length === 0) return;
-  const chunk = getChunkSize();
-  currentIdx = (currentIdx + chunk < song.phrases.length) ? (currentIdx + chunk) : 0;
+  const step = (currentStage === 1) ? getChunkSize() : 1;
+  currentIdx = (currentIdx + step < song.phrases.length) ? (currentIdx + step) : 0;
   saveAppState();
   updateDisplay();
   updatePlayButtonLabel();
-  if (isPlaying) { stopPlayback(false); startPlayback(); }
+  if (isPlaying && (currentStage === 2 || currentStage === 3)) {
+    seekMediaToCurrentPhrase(true);
+  } else {
+    seekMediaToCurrentPhrase(false);
+    if (isPlaying) { stopPlayback(false); startPlayback(); }
+  }
 }
 
 async function speakTest() {
