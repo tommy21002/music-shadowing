@@ -333,8 +333,8 @@
       <div class="row" style="margin-bottom:8px;">
         <span class="hint" style="min-width:96px;">まとめフレーズ:</span>
         <select id="chunkSize" onchange="saveAppState(); updateDisplay();" style="flex:1;">
-          <option value="1">1フレーズずつ</option>
-          <option value="2" selected>2フレーズまとめ（おすすめ）</option>
+          <option value="1" selected>1フレーズずつ（おすすめ）</option>
+          <option value="2">2フレーズまとめ</option>
           <option value="3">3フレーズまとめ</option>
         </select>
       </div>
@@ -351,13 +351,13 @@
       </p>
     </div>
 
-    <div class="card">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-        <h2 style="margin:0;">この曲のフレーズ一覧（タップでそこから開始）</h2>
-        <button class="small-btn" onclick="resetToFirstPhrase()" style="padding:4px 10px; font-size:12px;">#1からに戻す</button>
-      </div>
-      <div id="phraseList" class="phrase-list"></div>
-    </div>
+    <details class="card" id="phraseListDetails">
+      <summary style="cursor:pointer; list-style:none; display:flex; justify-content:space-between; align-items:center; gap:8px;">
+        <span style="font-size:14px; font-weight:bold; color:var(--accent2);">▶ この曲のフレーズ一覧を開く</span>
+        <button class="small-btn" onclick="event.preventDefault(); event.stopPropagation(); resetToFirstPhrase();" style="padding:4px 10px; font-size:12px;">#1からに戻す</button>
+      </summary>
+      <div id="phraseList" class="phrase-list" style="margin-top:10px;"></div>
+    </details>
   </div>
 
   <!-- 曲・フレーズ設定タブ -->
@@ -627,7 +627,8 @@ function buildStateObject() {
     lastSongId: currentSongId,
     lastStage: currentStage,
     positions: savedPositions,
-    chunkSize: getVal("chunkSize", "2"),
+    chunkSize: getVal("chunkSize", "1"),
+    chunkDefaultV2: true,
     enRate: getVal("enRate", "0.6"),
     pauseSec: getVal("pauseSec", "3.5"),
     optMeaning: getChk("optMeaning", true),
@@ -653,7 +654,7 @@ function applyStateObject(st) {
   }
   const setVal = (id, val) => { const el = document.getElementById(id); if (el && val !== undefined && val !== null) el.value = String(val); };
   const setChk = (id, val) => { const el = document.getElementById(id); if (el && typeof val === "boolean") el.checked = val; };
-  setVal("chunkSize", st.chunkSize);
+  setVal("chunkSize", st.chunkDefaultV2 ? st.chunkSize : "1");
   setVal("enRate", st.enRate);
   setVal("pauseSec", st.pauseSec);
   setChk("optMeaning", st.optMeaning);
@@ -854,8 +855,8 @@ function renderSongSelect() {
 
 function getChunkSize() {
   const el = document.getElementById("chunkSize");
-  const n = el ? parseInt(el.value, 10) : 2;
-  return (n >= 1 && n <= 3) ? n : 2;
+  const n = el ? parseInt(el.value, 10) : 1;
+  return (n >= 1 && n <= 3) ? n : 1;
 }
 
 function getPhraseGroup(song, idx) {
