@@ -269,6 +269,7 @@
       <div class="phrase-en" id="dispEn">再生を押すと耳だけで始まります</div>
       <div class="phrase-ja" id="dispJa">意味 → 単語・音の解説 → ゆっくり英語 → 曲0.8倍 → 原速</div>
       <div class="phrase-note" id="dispNote">ポイント: 画面を見ずにポケットに入れて散歩できます（YouTube再生時は画面オン推奨）。</div>
+      <div class="hint" id="dispNext" style="margin-top:10px; padding-top:8px; border-top:1px solid var(--border); min-height:18px;"></div>
     </div>
 
     <div class="big-controls">
@@ -816,6 +817,12 @@ function updateDisplay(stepText) {
   document.getElementById("dispEn").textContent = g.enDisplay;
   document.getElementById("dispJa").textContent = g.ja;
   document.getElementById("dispNote").textContent = g.note || "（解説メモなし）";
+  const nextEl = document.getElementById("dispNext");
+  if (nextEl) {
+    const nextIdx = currentIdx + g.count;
+    const nextP = song.phrases[nextIdx];
+    nextEl.textContent = nextP ? `次: ${nextP.en}` : "";
+  }
   renderPhraseList();
 }
 
@@ -1122,14 +1129,16 @@ function updateSinglePhraseBanner(song, idx, stepText) {
   document.getElementById("dispEn").textContent = p.en || "";
   document.getElementById("dispJa").textContent = (p.ja && p.ja !== "（意味メモ未入力）") ? p.ja : "";
   document.getElementById("dispNote").textContent = p.note || "";
+  const nextEl = document.getElementById("dispNext");
+  if (nextEl) {
+    const nextP = song.phrases[idx + 1];
+    nextEl.textContent = nextP ? `次: ${nextP.en}` : "";
+  }
   currentIdx = idx;
+  // 画面全体が勝手にスクロールしないよう、ハイライトだけ切り替える
   const items = document.querySelectorAll("#phraseList .phrase-item");
   items.forEach((el, i) => {
-    const act = (i === idx);
-    el.classList.toggle("active", act);
-    if (act) {
-      try { el.scrollIntoView({ behavior: "smooth", block: "nearest" }); } catch (e) {}
-    }
+    el.classList.toggle("active", i === idx);
   });
 }
 
