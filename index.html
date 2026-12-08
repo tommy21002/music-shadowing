@@ -278,6 +278,17 @@
     </div>
 
     <div class="card">
+      <h2>練習モードを選ぶ</h2>
+      <div class="tabs" style="margin-bottom:6px;">
+        <button class="tab-btn active" id="modeChunkBtn" onclick="setPlayMode('chunk')">フレーズずつ（じっくり）</button>
+        <button class="tab-btn" id="modeFullBtn" onclick="setPlayMode('full')">全曲通し（ぶっ通し）</button>
+      </div>
+      <p class="hint" id="modeHint" style="margin:0;">
+        2フレーズずつ「意味 → 解説 → ゆっくり英語 → 曲0.8倍 → 原速」でじっくり覚えます。
+      </p>
+    </div>
+
+    <div class="card">
       <h2>耳だけ5ステップ設定</h2>
       <div class="row">
         <label class="check"><input type="checkbox" id="optMeaning" checked> ① 日本語の意味</label>
@@ -578,6 +589,25 @@ let currentSongId = null;
 let currentIdx = 0;
 let isPlaying = false;
 let runToken = 0;
+let playMode = "chunk"; // "chunk" | "full"
+
+function setPlayMode(mode) {
+  playMode = (mode === "full") ? "full" : "chunk";
+  const bChunk = document.getElementById("modeChunkBtn");
+  const bFull = document.getElementById("modeFullBtn");
+  const hint = document.getElementById("modeHint");
+  if (bChunk) bChunk.classList.toggle("active", playMode === "chunk");
+  if (bFull) bFull.classList.toggle("active", playMode === "full");
+  if (hint) {
+    hint.textContent = (playMode === "full")
+      ? "①1曲の意味を耳でざっと予習（①OFFで省略可） → ②0.8倍速で全曲ぶっ通し → ③原速で全曲ぶっ通し。画面は英語・日本語訳が自動追従します。"
+      : "2フレーズずつ「意味 → 解説 → ゆっくり英語 → 曲0.8倍 → 原速」でじっくり覚えます。";
+  }
+  if (isPlaying) {
+    stopPlayback(false);
+    startPlayback();
+  }
+}
 let ytPlayer = null;
 let ytReady = false;
 let wakeLock = null;
@@ -1073,6 +1103,182 @@ function togglePlay() {
   }
 }
 
+function findPhraseIndexAtTime(phrases, sec) {
+  if (!phrases || !phrases.length) return -1;
+  let hit = -1;
+  for (let i = 0; i < phrases.length; i++) {
+    const p = phrases[i];
+    if (p.end > p.start && sec >= p.start) {
+      hit = i;
+    }
+  }
+  return hit;
+}
+
+function updateSinglePhraseBanner(song, idx, stepText) {
+  if (stepText) document.getElementById("stepLabel").textContent = stepText;
+  const p = song && song.phrases ? song.phrases[idx] : null;
+  if (!p) return;
+  document.getElementById("dispEn").textContent = p.en || "";
+  document.getElementById("dispJa").textContent = (p.ja && p.ja !== "（意味メモ未入力）") ? p.ja : "";
+  document.getElementById("dispNote").textContent = p.note || "";
+  currentIdx = idx;
+  const items = document.querySelectorAll("#phraseList .phrase-item");
+  items.forEach((el, i) => {
+    const act = (i === idx);
+    el.classList.toggle("active", act);
+    if (act) {
+      try { el.scrollIntoView({ behavior: "smooth", block: "nearest" }); } catch (e) {}
+    }
+  });
+}
+
+function playFullSongWithSync(rate, stepTitle, token) {
+  return new Promise(resolve => {
+    const song = getCurrentSong();
+    if (!song || token !== runToken) return resolve();
+
+    let lastIdx = -1;
+    const syncAt = (sec) => {
+      const idx = findPhraseIndexAtTime(song.phrases, sec);
+      if (idx >= 0 && idx !== lastIdx) {
+        lastIdx = idx;
+        updateSinglePhraseBanner(song, idx, `${stepTitle} (#${idx + 1}/${song.phrases.length})`);
+      }
+    };
+
+    // ローカルMP3優先
+    if (localAudioUrl) {
+      const aud = document.getElementById("localAudio");
+      aud.playbackRate = rate;
+      aud.currentTime = 0;
+      aud.play().catch(() => resolve());
+      document.getElementById("stepLabel").textContent = stepTitle;
+      const timer = setInterval(() => {
+        if (token !== runToken) {
+          clearInterval(timer);
+          aud.pause();
+          resolve();
+          return;
+        }
+        syncAt(aud.currentTime || 0);
+        if (aud.ended) {
+          clearInterval(timer);
+          resolve();
+        }
+      }, 200);
+      return;
+    }
+
+    // YouTube
+    const ytId = extractYoutubeId(song.youtubeUrl);
+    if (ytId && ytPlayer && typeof ytPlayer.seekTo === "function") {
+      try {
+        ytPlayer.setPlaybackRate(rate);
+        ytPlayer.seekTo(0, true);
+        ytPlayer.playVideo();
+      } catch (e) {
+        return resolve();
+      }
+      document.getElementById("stepLabel").textContent = stepTitle;
+      let started = false;
+      const timer = setInterval(() => {
+        if (token !== runToken) {
+          clearInterval(timer);
+          try { ytPlayer.pauseVideo(); } catch (e) {}
+          resolve();
+          return;
+        }
+        try {
+          const st = ytPlayer.getPlayerState ? ytPlayer.getPlayerState() : -1;
+          const t = ytPlayer.getCurrentTime ? ytPlayer.getCurrentTime() : 0;
+          const dur = ytPlayer.getDuration ? ytPlayer.getDuration() : 0;
+          if (st === 1 || t > 0.5) started = true;
+          syncAt(t);
+          if ((started && st === 0) || (started && dur > 5 && t >= dur - 0.5)) {
+            clearInterval(timer);
+            try { ytPlayer.pauseVideo(); } catch (e) {}
+            resolve();
+          }
+        } catch (e) {
+          clearInterval(timer);
+          resolve();
+        }
+      }, 200);
+      return;
+    }
+
+    resolve();
+  });
+}
+
+async function runFullSongLoop(token) {
+  const song = getCurrentSong();
+  if (!song || song.phrases.length === 0) {
+    stopPlayback(true);
+    return;
+  }
+  const hasMedia = Boolean(localAudioUrl || extractYoutubeId(song.youtubeUrl));
+
+  while (token === runToken) {
+    // ① ストーリー耳予習（曲全体の砕けた日本語訳をテンポよく通す）
+    if (document.getElementById("optMeaning").checked && token === runToken) {
+      const seen = new Set();
+      const lines = [];
+      for (const p of song.phrases) {
+        const ja = (p.ja || "").trim();
+        if (ja && ja !== "（意味メモ未入力）" && !seen.has(ja)) {
+          seen.add(ja);
+          lines.push({ en: p.en, ja });
+        }
+      }
+      if (lines.length > 0) {
+        document.getElementById("stepLabel").textContent = `① 曲の意味を耳で予習中（全${lines.length}文）`;
+        await speak("これから曲全体の意味をざっと聞きます。", "ja-JP", 1.1, token);
+        for (let i = 0; i < lines.length && token === runToken; i++) {
+          document.getElementById("stepLabel").textContent = `① 意味を予習 (${i + 1}/${lines.length})`;
+          document.getElementById("dispEn").textContent = lines[i].en || "";
+          document.getElementById("dispJa").textContent = lines[i].ja;
+          document.getElementById("dispNote").textContent = "曲全体のストーリーを耳でつかみます";
+          await speak(lines[i].ja, "ja-JP", 1.15, token);
+          await sleep(220, token);
+        }
+        await sleep(600, token);
+      }
+    }
+
+    if (token !== runToken) break;
+
+    if (!hasMedia) {
+      document.getElementById("stepLabel").textContent = "音源（YouTube/MP3）がありません";
+      stopPlayback(true);
+      break;
+    }
+
+    // ② 全曲通し 0.8倍速
+    if (document.getElementById("optSongSlow").checked && token === runToken) {
+      await speak("0.8倍速で全曲通しを始めます。", "ja-JP", 1.1, token);
+      await playFullSongWithSync(0.8, "② 全曲通し（0.8倍速）", token);
+      await sleep(1200, token);
+    }
+
+    // ③ 全曲通し 1.0倍速（原速）
+    if (document.getElementById("optSongNorm").checked && token === runToken) {
+      await speak("原速で全曲通しを始めます。", "ja-JP", 1.1, token);
+      await playFullSongWithSync(1.0, "③ 全曲通し（原速 1.0倍）", token);
+      await sleep(1500, token);
+    }
+
+    if (token !== runToken) break;
+
+    if (!document.getElementById("optLoopAll").checked) {
+      stopPlayback(true);
+      document.getElementById("stepLabel").textContent = "全曲通しを完了しました";
+      break;
+    }
+  }
+}
+
 function startPlayback() {
   isPlaying = true;
   runToken++;
@@ -1081,7 +1287,11 @@ function startPlayback() {
   btn.classList.remove("primary");
   btn.classList.add("stop");
   requestWakeLock();
-  runLoop(runToken);
+  if (playMode === "full") {
+    runFullSongLoop(runToken);
+  } else {
+    runLoop(runToken);
+  }
 }
 
 function stopPlayback(updateUi) {
