@@ -258,8 +258,9 @@
       <div class="row" style="margin-bottom:6px;">
         <span class="hint" id="sourceSummary">音源: 未設定（ガイド音声のみで動作）</span>
       </div>
-      <div class="row" style="margin-bottom:0;">
+      <div class="row" style="margin-bottom:0; justify-content:space-between;">
         <span class="hint" id="stageStats" style="color:var(--accent2); font-weight:bold;">進捗: S1 0回 / S2 0回 / S3 0回</span>
+        <button class="small-btn" onclick="deleteCurrentSong()" style="color:var(--danger); padding:4px 10px; font-size:12px;">この曲を削除</button>
       </div>
     </div>
 
@@ -716,7 +717,10 @@ function renderPhraseList() {
     div.className = "phrase-item" + (isAct ? " active" : "");
     const timeTxt = (p.end > p.start) ? ` [${p.start}s - ${p.end}s]` : " [音源区間なし]";
     div.innerHTML = `
-      <div class="meta">#${idx + 1}${timeTxt}</div>
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+        <div class="meta">#${idx + 1}${timeTxt}</div>
+        <button class="small-btn" onclick="deletePhrase(event, ${idx})" style="color:var(--danger); padding:2px 8px; font-size:11px;">削除</button>
+      </div>
       <div style="font-weight:bold;">${escapeHtml(p.en)}</div>
       <div style="font-size:13px; color:#cbd5e1;">${escapeHtml(p.ja)}</div>
     `;
@@ -1303,6 +1307,21 @@ function saveSongMeta() {
   renderSongSelect();
   setupMediaForCurrentSong();
   alert("曲設定を保存しました。");
+}
+
+function deletePhrase(ev, idx) {
+  if (ev) ev.stopPropagation();
+  const song = getCurrentSong();
+  if (!song || !song.phrases[idx]) return;
+  if (!confirm(`フレーズ #${idx + 1}「${song.phrases[idx].en}」を削除しますか？`)) return;
+  song.phrases.splice(idx, 1);
+  if (currentIdx >= song.phrases.length) {
+    currentIdx = Math.max(0, song.phrases.length - 1);
+  }
+  saveSongs();
+  renderSongSelect();
+  renderPhraseList();
+  updateDisplay();
 }
 
 function deleteCurrentSong() {
