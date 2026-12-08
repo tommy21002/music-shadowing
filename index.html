@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>耳だけ音楽シャドーイング（散歩用）</title>
+<title>耳だけ音楽シャドーイング</title>
 <style>
   :root {
     --bg: #0f172a;
@@ -244,11 +244,11 @@
 
 <div class="container">
   <div class="tabs">
-    <button class="tab-btn active" onclick="switchTab('walk')">散歩プレイヤー</button>
+    <button class="tab-btn active" onclick="switchTab('walk')">プレイヤー</button>
     <button class="tab-btn" onclick="switchTab('edit')">曲・フレーズ設定</button>
   </div>
 
-  <!-- 散歩プレイヤータブ -->
+  <!-- プレイヤータブ -->
   <div id="tab-walk">
     <div class="card">
       <h2>曲セットを選ぶ</h2>
@@ -266,26 +266,26 @@
     <div class="status-banner">
       <div class="step-pill" id="stepLabel">待機中</div>
       <div class="phrase-en" id="dispEn">再生を押すと耳だけで始まります</div>
-      <div class="phrase-ja" id="dispJa">意味 → 単語・音の解説 → ゆっくり英語 → 曲0.8倍 → 原速</div>
-      <div class="phrase-note" id="dispNote">ポイント: 画面を見ずにポケットに入れて散歩できます（YouTube再生時は画面オン推奨）。</div>
+      <div class="phrase-ja" id="dispJa">S1 フレーズ → S2 曲 0.8倍 → S3 曲 原曲</div>
+      <div class="phrase-note" id="dispNote">ポイント: 画面を見ずに耳だけでシャドーイングできます（YouTube再生時は画面オン推奨）。</div>
       <div class="hint" id="dispNext" style="margin-top:10px; padding-top:8px; border-top:1px solid var(--border); min-height:18px;"></div>
     </div>
 
     <div class="big-controls">
       <button class="ctrl" onclick="prevPhrase()">◀ 前へ</button>
-      <button class="ctrl primary" id="playBtn" onclick="togglePlay()">▶ 散歩スタート</button>
+      <button class="ctrl primary" id="playBtn" onclick="togglePlay()">▶ スタート</button>
       <button class="ctrl" onclick="nextPhrase()">次へ ▶</button>
     </div>
 
     <div class="card">
       <h2>ステージを選ぶ（1曲ずつステップアップ）</h2>
       <div class="tabs" style="margin-bottom:6px;">
-        <button class="tab-btn active" id="stage1Btn" onclick="setStage(1)">S1 散歩フレーズ</button>
+        <button class="tab-btn active" id="stage1Btn" onclick="setStage(1)">S1 フレーズ</button>
         <button class="tab-btn" id="stage2Btn" onclick="setStage(2)">S2 曲 0.8倍</button>
-        <button class="tab-btn" id="stage3Btn" onclick="setStage(3)">S3 曲 原速</button>
+        <button class="tab-btn" id="stage3Btn" onclick="setStage(3)">S3 曲 原曲</button>
       </div>
       <p class="hint" id="modeHint" style="margin:0;">
-        【散歩おすすめ・曲なし】意味 → 解説・発音ポイント → ゆっくり英語で2回シャドーイングを繰り返します。
+        【曲なし・耳だけ】意味 → 解説・発音ポイント → ゆっくり英語で2回シャドーイングを繰り返します。
       </p>
     </div>
 
@@ -340,7 +340,7 @@
         <button class="small-btn" onclick="speakTest()">音声ガイドのテスト</button>
       </div>
       <p class="hint" style="margin:8px 0 0 0;">
-        ※スマホでは最初に「散歩スタート」を押すことで音声ガイドと音源が有効になります。手持ちMP3なら画面オフでも止まりにくいです。
+        ※スマホでは最初に「スタート」を押すことで音声ガイドと音源が有効になります。手持ちMP3なら画面オフでも止まりにくいです。
       </p>
     </div>
 
@@ -551,7 +551,7 @@ let currentSongId = null;
 let currentIdx = 0;
 let isPlaying = false;
 let runToken = 0;
-let currentStage = 1; // 1: 散歩フレーズ(曲なし・2回シャドーイング) / 2: 曲0.8倍通し / 3: 曲1.0倍通し
+let currentStage = 1; // 1: フレーズ(曲なし・2回シャドーイング) / 2: 曲0.8倍通し / 3: 曲原曲通し
 
 function ensureSongStats(song) {
   if (!song) return { s1: 0, s2: 0, s3: 0 };
@@ -565,7 +565,7 @@ function renderStageStats() {
   const el = document.getElementById("stageStats");
   if (!el) return;
   const st = ensureSongStats(getCurrentSong());
-  el.textContent = `この曲の完了回数: S1(散歩) ${st.s1 || 0}回 ／ S2(0.8倍) ${st.s2 || 0}回 ／ S3(原速) ${st.s3 || 0}回`;
+  el.textContent = `この曲の完了回数: S1(フレーズ) ${st.s1 || 0}回 ／ S2(曲 0.8倍) ${st.s2 || 0}回 ／ S3(原曲) ${st.s3 || 0}回`;
 }
 
 function bumpStageCount(stage) {
@@ -587,11 +587,11 @@ function setStage(stage) {
   const hint = document.getElementById("modeHint");
   if (hint) {
     if (currentStage === 1) {
-      hint.textContent = "【散歩おすすめ・曲なし】意味 → 解説・発音ポイント → ゆっくり英語で2回シャドーイングを繰り返します。";
+      hint.textContent = "【曲なし・耳だけ】意味 → 解説・発音ポイント → ゆっくり英語で2回シャドーイングを繰り返します。";
     } else if (currentStage === 2) {
       hint.textContent = "【ステップ2】曲を0.8倍速で止めずに流しながら、軽く口ずさみます（メイン枠に英語・日本語訳を表示）。";
     } else {
-      hint.textContent = "【仕上げ】曲を原速（1.0倍速）で止めずに流しながら、1曲まるごと歌い切ります。";
+      hint.textContent = "【仕上げ】曲を原曲（1.0倍速）で止めずに流しながら、1曲まるごと歌い切ります。";
     }
   }
   if (isPlaying) {
@@ -1213,7 +1213,7 @@ async function runFullSongStage(stage, token) {
     return;
   }
   const rate = (stage === 2) ? 0.8 : 1.0;
-  const label = (stage === 2) ? "S2 ゆっくり曲（0.8倍速）" : "S3 原速曲（1.0倍速）";
+  const label = (stage === 2) ? "S2 曲 0.8倍" : "S3 曲 原曲";
 
   while (token === runToken) {
     await playFullSongWithSync(rate, label, token);
@@ -1253,7 +1253,7 @@ function stopPlayback(updateUi) {
   releaseWakeLock();
   if (updateUi) {
     const btn = document.getElementById("playBtn");
-    btn.textContent = "▶ 散歩スタート";
+    btn.textContent = "▶ スタート";
     btn.classList.remove("stop");
     btn.classList.add("primary");
     document.getElementById("stepLabel").textContent = "停止中";
