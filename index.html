@@ -253,23 +253,6 @@
 
   <!-- プレイヤータブ -->
   <div id="tab-walk">
-    <div class="card">
-      <h2>曲セットを選ぶ</h2>
-      <div class="row">
-        <select id="songSelect" onchange="selectSong(this.value)"></select>
-      </div>
-      <div class="row" style="margin-bottom:6px;">
-        <span class="hint" id="sourceSummary">音源: 未設定（ガイド音声のみで動作）</span>
-      </div>
-      <div class="row" style="margin-bottom:0; justify-content:space-between;">
-        <span class="hint" id="stageStats" style="color:var(--accent2); font-weight:bold;">進捗: S1 0回 / S2 0回 / S3 0回</span>
-        <div style="display:flex; gap:6px;">
-          <button class="small-btn" id="syncNowBtn" onclick="syncPullFromCloud(true)" style="padding:4px 10px; font-size:12px;">🔄 同期</button>
-          <button class="small-btn" onclick="deleteCurrentSong()" style="color:var(--danger); padding:4px 10px; font-size:12px;">この曲を削除</button>
-        </div>
-      </div>
-    </div>
-
     <div class="status-banner">
       <div class="step-pill" id="stepLabel">待機中</div>
       <div class="phrase-en" id="dispEn">再生を押すと耳だけで始まります</div>
@@ -282,18 +265,6 @@
       <button class="ctrl" onclick="prevPhrase()">◀ 前へ</button>
       <button class="ctrl primary" id="playBtn" onclick="togglePlay()">▶ スタート</button>
       <button class="ctrl" onclick="nextPhrase()">次へ ▶</button>
-    </div>
-
-    <div class="card">
-      <h2>ステージを選ぶ（1曲ずつステップアップ）</h2>
-      <div class="tabs" style="margin-bottom:6px;">
-        <button class="tab-btn active" id="stage1Btn" onclick="setStage(1)">S1 フレーズ</button>
-        <button class="tab-btn" id="stage2Btn" onclick="setStage(2)">S2 曲 0.8倍</button>
-        <button class="tab-btn" id="stage3Btn" onclick="setStage(3)">S3 曲 原曲</button>
-      </div>
-      <p class="hint" id="modeHint" style="margin:0;">
-        【曲なし・耳だけ】意味 → 解説・発音ポイント → ゆっくり英語で2回シャドーイングを繰り返します。
-      </p>
     </div>
 
     <div class="card">
@@ -314,6 +285,35 @@
       <p class="hint" style="margin:8px 0 0 0;">
         ※スマホでは最初に「スタート」を押すことで音声ガイドと音源が有効になります。手持ちMP3なら画面オフでも止まりにくいです。
       </p>
+    </div>
+
+    <div class="card">
+      <h2>ステージを選ぶ（1曲ずつステップアップ）</h2>
+      <div class="tabs" style="margin-bottom:6px;">
+        <button class="tab-btn active" id="stage1Btn" onclick="setStage(1)">S1 フレーズ</button>
+        <button class="tab-btn" id="stage2Btn" onclick="setStage(2)">S2 曲 0.8倍</button>
+        <button class="tab-btn" id="stage3Btn" onclick="setStage(3)">S3 曲 原曲</button>
+      </div>
+      <p class="hint" id="modeHint" style="margin:0;">
+        【曲なし・耳だけ】意味 → 解説・発音ポイント → ゆっくり英語で2回シャドーイングを繰り返します。
+      </p>
+    </div>
+
+    <div class="card">
+      <h2>曲セットを選ぶ</h2>
+      <div class="row">
+        <select id="songSelect" onchange="selectSong(this.value)"></select>
+      </div>
+      <div class="row" style="margin-bottom:6px;">
+        <span class="hint" id="sourceSummary">音源: 未設定（ガイド音声のみで動作）</span>
+      </div>
+      <div class="row" style="margin-bottom:0; justify-content:space-between;">
+        <span class="hint" id="stageStats" style="color:var(--accent2); font-weight:bold;">進捗: S1 0回 / S2 0回 / S3 0回</span>
+        <div style="display:flex; gap:6px;">
+          <button class="small-btn" id="syncNowBtn" onclick="syncPullFromCloud(true)" style="padding:4px 10px; font-size:12px;">🔄 同期</button>
+          <button class="small-btn" onclick="deleteCurrentSong()" style="color:var(--danger); padding:4px 10px; font-size:12px;">この曲を削除</button>
+        </div>
+      </div>
     </div>
 
     <div class="card">
