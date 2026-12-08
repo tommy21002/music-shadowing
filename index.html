@@ -962,9 +962,10 @@ let silentAudioEl = null;
 let mediaSessionInitialized = false;
 
 function createSilentWavUrl() {
-  // 8kHz / 8bit / 1ch / 1秒間の無音WAVをメモリ上で生成（外部ファイル不要）
+  // ChromeのMedia Session発動条件（5秒以上・完全無音でないこと）を満たす10秒の極微弱WAVを生成
   const sampleRate = 8000;
-  const numSamples = sampleRate;
+  const durationSec = 10;
+  const numSamples = sampleRate * durationSec;
   const buf = new ArrayBuffer(44 + numSamples);
   const view = new DataView(buf);
   const writeStr = (off, s) => { for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); };
@@ -981,7 +982,11 @@ function createSilentWavUrl() {
   view.setUint16(34, 8, true);
   writeStr(36, "data");
   view.setUint32(40, numSamples, true);
-  new Uint8Array(buf, 44).fill(128);
+  const data = new Uint8Array(buf, 44);
+  for (let i = 0; i < numSamples; i++) {
+    // 振幅±1（約-48dB・耳にはほぼ無音）でChromeの無音除外を回避
+    data[i] = (i % 40 === 0) ? 129 : 128;
+  }
   return URL.createObjectURL(new Blob([buf], { type: "audio/wav" }));
 }
 
@@ -1002,10 +1007,13 @@ function startMediaSessionKeepAlive() {
   initMediaSession();
   if (!silentAudioEl) {
     silentAudioEl = document.createElement("audio");
+    silentAudioEl.id = "mediaSessionKeepAlive";
     silentAudioEl.src = createSilentWavUrl();
     silentAudioEl.loop = true;
     silentAudioEl.playsInline = true;
-    silentAudioEl.volume = 0.01;
+    silentAudioEl.volume = 1.0;
+    silentAudioEl.style.display = "none";
+    document.body.appendChild(silentAudioEl);
   }
   silentAudioEl.play().catch(() => {});
 }
