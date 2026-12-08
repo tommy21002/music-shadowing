@@ -293,20 +293,20 @@
     <div class="card">
       <h2>読み上げ・シャドーイング設定</h2>
       <div class="row">
-        <label class="check"><input type="checkbox" id="optMeaning" checked> 日本語の意味</label>
-        <label class="check"><input type="checkbox" id="optNote" checked> 単語・発音ポイント</label>
-        <label class="check"><input type="checkbox" id="optSlowEn" checked> 英語2回シャドーイング</label>
-        <label class="check"><input type="checkbox" id="optLoopAll" checked> 終わったら自動でループ</label>
+        <label class="check"><input type="checkbox" id="optMeaning" checked onchange="saveAppState()"> 日本語の意味</label>
+        <label class="check"><input type="checkbox" id="optNote" checked onchange="saveAppState()"> 単語・発音ポイント</label>
+        <label class="check"><input type="checkbox" id="optSlowEn" checked onchange="saveAppState()"> 英語2回シャドーイング</label>
+        <label class="check"><input type="checkbox" id="optLoopAll" checked onchange="saveAppState()"> 終わったら自動でループ</label>
       </div>
       <div class="row" style="margin-bottom:8px;">
         <span class="hint">真似する間（秒）:</span>
-        <input type="number" id="pauseSec" value="3.5" step="0.5" min="1" max="10" style="width:72px;">
+        <input type="number" id="pauseSec" value="3.5" step="0.5" min="1" max="10" style="width:72px;" onchange="saveAppState()">
         <span class="hint">英語速度:</span>
-        <input type="number" id="enRate" value="0.6" step="0.05" min="0.4" max="1.2" style="width:72px;">
+        <input type="number" id="enRate" value="0.6" step="0.05" min="0.4" max="1.2" style="width:72px;" onchange="saveAppState()">
       </div>
       <div class="row" style="margin-bottom:8px;">
         <span class="hint" style="min-width:96px;">まとめフレーズ:</span>
-        <select id="chunkSize" onchange="updateDisplay()" style="flex:1;">
+        <select id="chunkSize" onchange="saveAppState(); updateDisplay();" style="flex:1;">
           <option value="1">1フレーズずつ</option>
           <option value="2" selected>2フレーズまとめ（おすすめ）</option>
           <option value="3">3フレーズまとめ</option>
@@ -346,7 +346,10 @@
     </div>
 
     <div class="card">
-      <h2>この曲のフレーズ一覧（タップでそこから開始）</h2>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h2 style="margin:0;">この曲のフレーズ一覧（タップでそこから開始）</h2>
+        <button class="small-btn" onclick="resetToFirstPhrase()" style="padding:4px 10px; font-size:12px;">#1からに戻す</button>
+      </div>
       <div id="phraseList" class="phrase-list"></div>
     </div>
   </div>
@@ -579,7 +582,74 @@ function bumpStageCount(stage) {
   renderStageStats();
 }
 
-function setStage(stage) {
+const STATE_KEY = "music_shadowing_state_v1";
+let savedPositions = {};
+
+function loadAppState() {
+  try {
+    const st = JSON.parse(localStorage.getItem(STATE_KEY) || "{}");
+    savedPositions = (st.positions && typeof st.positions === "object") ? st.positions : {};
+    if (st.lastSongId && songs.some(s => s.id === st.lastSongId)) {
+      currentSongId = st.lastSongId;
+    }
+    const song = getCurrentSong();
+    const pos = Number(savedPositions[currentSongId] || 0);
+    currentIdx = (song && pos >= 0 && pos < song.phrases.length) ? pos : 0;
+    if (st.lastStage === 1 || st.lastStage === 2 || st.lastStage === 3) {
+      currentStage = st.lastStage;
+    }
+    const setVal = (id, val) => { const el = document.getElementById(id); if (el && val !== undefined && val !== null) el.value = String(val); };
+    const setChk = (id, val) => { const el = document.getElementById(id); if (el && typeof val === "boolean") el.checked = val; };
+    setVal("chunkSize", st.chunkSize);
+    setVal("enRate", st.enRate);
+    setVal("pauseSec", st.pauseSec);
+    setChk("optMeaning", st.optMeaning);
+    setChk("optNote", st.optNote);
+    setChk("optSlowEn", st.optSlowEn);
+    setChk("optLoopAll", st.optLoopAll);
+  } catch (e) {}
+}
+
+function saveAppState() {
+  try {
+    if (currentSongId) savedPositions[currentSongId] = currentIdx;
+    const getVal = (id, def) => { const el = document.getElementById(id); return el ? el.value : def; };
+    const getChk = (id, def) => { const el = document.getElementById(id); return el ? el.checked : def; };
+    const st = {
+      lastSongId: currentSongId,
+      lastStage: currentStage,
+      positions: savedPositions,
+      chunkSize: getVal("chunkSize", "2"),
+      enRate: getVal("enRate", "0.6"),
+      pauseSec: getVal("pauseSec", "3.5"),
+      optMeaning: getChk("optMeaning", true),
+      optNote: getChk("optNote", true),
+      optSlowEn: getChk("optSlowEn", true),
+      optLoopAll: getChk("optLoopAll", true)
+    };
+    localStorage.setItem(STATE_KEY, JSON.stringify(st));
+  } catch (e) {}
+}
+
+function updatePlayButtonLabel() {
+  const btn = document.getElementById("playBtn");
+  if (!btn || isPlaying) return;
+  if (currentStage === 1 && currentIdx > 0) {
+    btn.textContent = `▶ 続きから（#${currentIdx + 1}〜）`;
+  } else {
+    btn.textContent = "▶ スタート";
+  }
+}
+
+function resetToFirstPhrase() {
+  currentIdx = 0;
+  saveAppState();
+  updateDisplay("待機中");
+  updatePlayButtonLabel();
+  if (isPlaying) { stopPlayback(false); startPlayback(); }
+}
+
+function setStage(stage, skipSave) {
   currentStage = (stage === 2 || stage === 3) ? stage : 1;
   [1, 2, 3].forEach(n => {
     const b = document.getElementById(`stage${n}Btn`);
@@ -595,6 +665,8 @@ function setStage(stage) {
       hint.textContent = "【仕上げ】曲を原曲（1.0倍速）で止めずに流しながら、1曲まるごと歌い切ります。";
     }
   }
+  if (!skipSave) saveAppState();
+  updatePlayButtonLabel();
   if (isPlaying) {
     stopPlayback(false);
     startPlayback();
@@ -726,7 +798,9 @@ function renderPhraseList() {
     `;
     div.onclick = () => {
       currentIdx = idx;
+      saveAppState();
       updateDisplay();
+      updatePlayButtonLabel();
       if (isPlaying) {
         stopPlayback(false);
         startPlayback();
@@ -745,11 +819,15 @@ function escapeHtml(str) {
 function selectSong(id) {
   stopPlayback(true);
   currentSongId = id;
-  currentIdx = 0;
+  const song = getCurrentSong();
+  const pos = Number(savedPositions[id] || 0);
+  currentIdx = (song && pos >= 0 && pos < song.phrases.length) ? pos : 0;
+  saveAppState();
   setupMediaForCurrentSong();
   renderStageStats();
   renderPhraseList();
-  updateDisplay();
+  updateDisplay(currentIdx > 0 ? `続きから準備OK (#${currentIdx + 1}〜)` : "待機中");
+  updatePlayButtonLabel();
   fillEditFields();
 }
 
@@ -1070,13 +1148,17 @@ async function runLoop(token) {
 
     if (currentIdx + chunk < song.phrases.length) {
       currentIdx += chunk;
+      saveAppState();
     } else {
       bumpStageCount(1);
       if (document.getElementById("optLoopAll").checked) {
         currentIdx = 0;
+        saveAppState();
         await speak("1周完了しました。もう1周いきます。", "ja-JP", 1.05, token);
         await sleep(600, token);
       } else {
+        currentIdx = 0;
+        saveAppState();
         stopPlayback(true);
         document.getElementById("stepLabel").textContent = "ステージ1を1周完了しました";
         break;
@@ -1256,11 +1338,12 @@ function stopPlayback(updateUi) {
   if (aud) aud.pause();
   releaseWakeLock();
   if (updateUi) {
+    saveAppState();
     const btn = document.getElementById("playBtn");
-    btn.textContent = "▶ スタート";
     btn.classList.remove("stop");
     btn.classList.add("primary");
-    document.getElementById("stepLabel").textContent = "停止中";
+    updatePlayButtonLabel();
+    document.getElementById("stepLabel").textContent = currentIdx > 0 ? `一時停止中 (#${currentIdx + 1}から再開できます)` : "停止中";
   }
 }
 
@@ -1273,7 +1356,9 @@ function prevPhrase() {
   } else {
     currentIdx = Math.max(0, Math.floor((song.phrases.length - 1) / chunk) * chunk);
   }
+  saveAppState();
   updateDisplay();
+  updatePlayButtonLabel();
   if (isPlaying) { stopPlayback(false); startPlayback(); }
 }
 
@@ -1282,7 +1367,9 @@ function nextPhrase() {
   if (!song || song.phrases.length === 0) return;
   const chunk = getChunkSize();
   currentIdx = (currentIdx + chunk < song.phrases.length) ? (currentIdx + chunk) : 0;
+  saveAppState();
   updateDisplay();
+  updatePlayButtonLabel();
   if (isPlaying) { stopPlayback(false); startPlayback(); }
 }
 
@@ -1404,12 +1491,15 @@ function exportCurrentJson() {
 
 // 初期化
 loadSongs();
+loadAppState();
 populateVoiceSelects();
 renderSongSelect();
+setStage(currentStage, true);
 renderStageStats();
 renderPhraseList();
 setupMediaForCurrentSong();
-updateDisplay("待機中");
+updateDisplay(currentIdx > 0 ? `続きから再開できます (#${currentIdx + 1}〜)` : "待機中");
+updatePlayButtonLabel();
 </script>
 </body>
 </html>
