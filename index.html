@@ -370,25 +370,43 @@
   <!-- 曲・フレーズ設定タブ -->
   <div id="tab-edit" class="hidden">
     <div class="card">
-      <h2>AI学習データ（JSON）から曲を読み込む</h2>
+      <h2>＋ YouTubeリンクだけで新曲を追加</h2>
       <p class="hint" style="margin-top:0;">
-        AIに作ってもらった自然な日本語訳・発音解説つきのJSONを、ファイル選択または貼り付けで取り込みます。
+        まずは曲だけパッと追加したいときに。URLを貼るだけですぐ聴けます（あとからAIデータの上書きもOK）。
       </p>
       <div class="row">
-        <label class="small-btn accent">
-          JSONファイルを選んで読み込む
+        <input type="text" id="quickAddTitle" placeholder="曲名（例: 藤井風 / 曲名）">
+      </div>
+      <div class="row">
+        <input type="text" id="quickAddYoutube" placeholder="YouTubeのURLを貼り付け（https://youtu.be/...）">
+      </div>
+      <div class="row" style="margin-bottom:0;">
+        <button class="small-btn accent" onclick="quickAddYoutubeSong()">このYouTubeリンクで新曲を追加</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>AI学習データ（JSON）から曲を読み込む</h2>
+      <p class="hint" style="margin-top:0;">
+        AntigravityにURLを送れば自動で追加されます。スマホ単体で入れる場合は下の1タップ追加が使えます。
+      </p>
+      <div class="row">
+        <button class="small-btn accent" onclick="importSongFromClipboard()">📋 コピーしたJSONを1タップで追加</button>
+        <button class="small-btn" onclick="copyAiPrompt()">✨ AI用プロンプトをコピー</button>
+        <label class="small-btn">
+          JSONファイルを選択
           <input type="file" id="jsonFileInput" accept=".json,application/json" style="display:none;" onchange="importSongJsonFile(event)">
         </label>
       </div>
       <textarea id="jsonBox" placeholder='{"title":"曲名","youtubeUrl":"https://youtu.be/...","phrases":[{"en":"...","ja":"...","note":"...","start":10,"end":16}]}'></textarea>
       <div class="row" style="margin-top:10px; margin-bottom:0;">
-        <button class="small-btn accent" onclick="importSongJson()">貼り付けたJSONから曲を追加</button>
+        <button class="small-btn accent" onclick="importSongJson()">下の欄のJSONから曲を追加</button>
         <button class="small-btn" onclick="exportCurrentJson()">今の曲をJSONで表示</button>
       </div>
     </div>
 
     <div class="card">
-      <h2>曲の基本設定（YouTube URL・曲名）</h2>
+      <h2>いま選んでいる曲の名前・URLを編集</h2>
       <div class="row">
         <input type="text" id="editTitle" placeholder="曲名（例: Prema #4 Love Like This）">
       </div>
@@ -1613,9 +1631,92 @@ function deleteCurrentSong() {
   setupMediaForCurrentSong();
 }
 
+function stripCodeFence(text) {
+  let s = (text || "").trim();
+  const m = s.match(/```(?:json)?\s*([\s\S]*?)\s*```/i);
+  if (m && m[1]) s = m[1].trim();
+  return s;
+}
+
+function quickAddYoutubeSong() {
+  const url = (document.getElementById("quickAddYoutube").value || "").trim();
+  const ytId = extractYoutubeId(url);
+  if (!ytId) {
+    alert("有効なYouTubeのURLまたは動画IDを入力してください。");
+    return;
+  }
+  const title = (document.getElementById("quickAddTitle").value || "").trim() || `YouTube曲 (${ytId})`;
+  const s = {
+    id: "song-" + Date.now(),
+    title: title,
+    youtubeUrl: `https://www.youtube.com/watch?v=${ytId}`,
+    stats: { s1: 0, s2: 0, s3: 0 },
+    phrases: [
+      {
+        en: title,
+        ja: "まずは曲を通して聴いてみましょう（S2 0.8倍 / S3 原曲）",
+        note: "フレーズ解説を追加したいときは、このURLをAIに渡してJSONを読み込むと自動で並びます。",
+        start: 0,
+        end: 15
+      }
+    ]
+  };
+  songs.push(s);
+  currentSongId = s.id;
+  currentIdx = 0;
+  saveSongs();
+  renderSongSelect();
+  renderStageStats();
+  renderPhraseList();
+  setupMediaForCurrentSong();
+  fillEditFields();
+  updateDisplay("待機中");
+  document.getElementById("quickAddTitle").value = "";
+  document.getElementById("quickAddYoutube").value = "";
+  switchTab("walk");
+  alert(`「${s.title}」を追加しました。`);
+}
+
+async function importSongFromClipboard() {
+  if (!navigator.clipboard || !navigator.clipboard.readText) {
+    alert("このブラウザでは自動読み取りが使えません。下の枠に貼り付けて「下の欄のJSONから曲を追加」を押してください。");
+    return;
+  }
+  try {
+    const text = await navigator.clipboard.readText();
+    if (!text || !text.trim()) {
+      alert("クリップボードが空です。AIが作ったJSONをコピーしてから押してください。");
+      return;
+    }
+    document.getElementById("jsonBox").value = text;
+    importSongJsonText(text);
+  } catch (e) {
+    alert("クリップボードの読み取りが許可されませんでした。下の枠に貼り付けて追加してください。");
+  }
+}
+
+async function copyAiPrompt() {
+  const prompt = [
+    "以下の曲について、「耳だけ音楽シャドーイング」アプリ用のJSONを作ってください。",
+    "曲名: （ここに曲名）",
+    "YouTube URL: （ここにYouTubeのURL）",
+    "",
+    "出力形式（JSONのみ・コードブロック1つ）:",
+    '{"title":"曲名（アーティスト名）","youtubeUrl":"YouTube URL","phrases":[{"en":"英語フレーズ","ja":"自然な日本語訳","note":"表現: 短い解説。発音: 音のつながりや弱く読むコツ。","start":0,"end":5}]}',
+    "※startとendは曲中の開始・終了秒数（おおよそでも可）。"
+  ].join("\n");
+  try {
+    await navigator.clipboard.writeText(prompt);
+    alert("AI用プロンプトをコピーしました。ChatGPTやGeminiに貼り付けて曲名とURLを入れてください。");
+  } catch (e) {
+    document.getElementById("jsonBox").value = prompt;
+    alert("下の枠にAI用プロンプトを表示しました。コピーして使ってください。");
+  }
+}
+
 function importSongJsonText(rawText) {
   try {
-    const data = JSON.parse((rawText || "").trim());
+    const data = JSON.parse(stripCodeFence(rawText));
     if (!data.title || !Array.isArray(data.phrases)) {
       throw new Error("title と phrases（配列）が必要です");
     }
