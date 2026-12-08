@@ -287,69 +287,76 @@
       </p>
     </div>
 
-    <div class="card">
-      <h2>ステージを選ぶ（1曲ずつステップアップ）</h2>
-      <div class="tabs" style="margin-bottom:6px;">
-        <button class="tab-btn active" id="stage1Btn" onclick="setStage(1)">S1 フレーズ</button>
-        <button class="tab-btn" id="stage2Btn" onclick="setStage(2)">S2 曲 0.8倍</button>
-        <button class="tab-btn" id="stage3Btn" onclick="setStage(3)">S3 曲 原曲</button>
-      </div>
-      <p class="hint" id="modeHint" style="margin:0;">
-        【曲なし・耳だけ】意味 → 解説・発音ポイント → ゆっくり英語で2回シャドーイングを繰り返します。
-      </p>
-    </div>
+    <details class="card" id="settingsDetails">
+      <summary style="cursor:pointer; list-style:none; display:flex; justify-content:space-between; align-items:center; gap:8px;">
+        <span style="font-size:14px; font-weight:bold; color:var(--accent2);">▶ ステージ・曲・読み上げ設定を開く</span>
+        <span class="hint" id="stageSummaryBadge">タップで表示</span>
+      </summary>
 
-    <div class="card">
-      <h2>曲セットを選ぶ</h2>
-      <div class="row">
-        <select id="songSelect" onchange="selectSong(this.value)"></select>
+      <div style="margin-top:12px;">
+        <h2>ステージを選ぶ（1曲ずつステップアップ）</h2>
+        <div class="tabs" style="margin-bottom:6px;">
+          <button class="tab-btn active" id="stage1Btn" onclick="setStage(1)">S1 フレーズ</button>
+          <button class="tab-btn" id="stage2Btn" onclick="setStage(2)">S2 曲 0.8倍</button>
+          <button class="tab-btn" id="stage3Btn" onclick="setStage(3)">S3 曲 原曲</button>
+        </div>
+        <p class="hint" id="modeHint" style="margin:0;">
+          【曲なし・耳だけ】意味 → 解説・発音ポイント → ゆっくり英語で2回シャドーイングを繰り返します。
+        </p>
       </div>
-      <div class="row" style="margin-bottom:6px;">
-        <span class="hint" id="sourceSummary">音源: 未設定（ガイド音声のみで動作）</span>
-      </div>
-      <div class="row" style="margin-bottom:0; justify-content:space-between;">
-        <span class="hint" id="stageStats" style="color:var(--accent2); font-weight:bold;">進捗: S1 0回 / S2 0回 / S3 0回</span>
-        <div style="display:flex; gap:6px;">
-          <button class="small-btn" id="syncNowBtn" onclick="syncPullFromCloud(true)" style="padding:4px 10px; font-size:12px;">🔄 同期</button>
-          <button class="small-btn" onclick="deleteCurrentSong()" style="color:var(--danger); padding:4px 10px; font-size:12px;">この曲を削除</button>
+
+      <div style="margin-top:14px; padding-top:12px; border-top:1px solid var(--border);">
+        <h2>曲セットを選ぶ</h2>
+        <div class="row">
+          <select id="songSelect" onchange="selectSong(this.value)"></select>
+        </div>
+        <div class="row" style="margin-bottom:6px;">
+          <span class="hint" id="sourceSummary">音源: 未設定（ガイド音声のみで動作）</span>
+        </div>
+        <div class="row" style="margin-bottom:0; justify-content:space-between;">
+          <span class="hint" id="stageStats" style="color:var(--accent2); font-weight:bold;">進捗: S1 0回 / S2 0回 / S3 0回</span>
+          <div style="display:flex; gap:6px;">
+            <button class="small-btn" id="syncNowBtn" onclick="syncPullFromCloud(true)" style="padding:4px 10px; font-size:12px;">🔄 同期</button>
+            <button class="small-btn" onclick="deleteCurrentSong()" style="color:var(--danger); padding:4px 10px; font-size:12px;">この曲を削除</button>
+          </div>
         </div>
       </div>
-    </div>
 
-    <div class="card">
-      <h2>読み上げ・シャドーイング設定</h2>
-      <div class="row">
-        <label class="check"><input type="checkbox" id="optMeaning" checked onchange="saveAppState()"> 日本語の意味</label>
-        <label class="check"><input type="checkbox" id="optNote" checked onchange="saveAppState()"> 単語・発音ポイント</label>
-        <label class="check"><input type="checkbox" id="optSlowEn" checked onchange="saveAppState()"> 英語2回シャドーイング</label>
-        <label class="check"><input type="checkbox" id="optLoopAll" checked onchange="saveAppState()"> 終わったら自動でループ</label>
+      <div style="margin-top:14px; padding-top:12px; border-top:1px solid var(--border);">
+        <h2>読み上げ・シャドーイング設定</h2>
+        <div class="row">
+          <label class="check"><input type="checkbox" id="optMeaning" checked onchange="saveAppState()"> 日本語の意味</label>
+          <label class="check"><input type="checkbox" id="optNote" checked onchange="saveAppState()"> 単語・発音ポイント</label>
+          <label class="check"><input type="checkbox" id="optSlowEn" checked onchange="saveAppState()"> 英語2回シャドーイング</label>
+          <label class="check"><input type="checkbox" id="optLoopAll" checked onchange="saveAppState()"> 終わったら自動でループ</label>
+        </div>
+        <div class="row" style="margin-bottom:8px;">
+          <span class="hint">真似する間（秒）:</span>
+          <input type="number" id="pauseSec" value="3.5" step="0.5" min="1" max="10" style="width:72px;" onchange="saveAppState()">
+          <span class="hint">英語速度:</span>
+          <input type="number" id="enRate" value="0.6" step="0.05" min="0.4" max="1.2" style="width:72px;" onchange="saveAppState()">
+        </div>
+        <div class="row" style="margin-bottom:8px;">
+          <span class="hint" style="min-width:96px;">まとめフレーズ:</span>
+          <select id="chunkSize" onchange="saveAppState(); updateDisplay();" style="flex:1;">
+            <option value="1" selected>1フレーズずつ（おすすめ）</option>
+            <option value="2">2フレーズまとめ</option>
+            <option value="3">3フレーズまとめ</option>
+          </select>
+        </div>
+        <div class="row" style="margin-bottom:6px;">
+          <span class="hint" style="min-width:74px;">日本語の声:</span>
+          <select id="voiceJaSelect" onchange="saveVoicePrefs()" style="flex:1;"></select>
+        </div>
+        <div class="row" style="margin-bottom:0;">
+          <span class="hint" style="min-width:74px;">英語の声:</span>
+          <select id="voiceEnSelect" onchange="saveVoicePrefs()" style="flex:1;"></select>
+        </div>
+        <p class="hint" style="margin:6px 0 0 0;">
+          ※自動で自然な声（Natural / Google / Enhanced等）を優先します。iPhoneは「設定 → アクセシビリティ → 読み上げコンテンツ → 声」で「拡張品質」を入れるとさらに人間らしくなります。
+        </p>
       </div>
-      <div class="row" style="margin-bottom:8px;">
-        <span class="hint">真似する間（秒）:</span>
-        <input type="number" id="pauseSec" value="3.5" step="0.5" min="1" max="10" style="width:72px;" onchange="saveAppState()">
-        <span class="hint">英語速度:</span>
-        <input type="number" id="enRate" value="0.6" step="0.05" min="0.4" max="1.2" style="width:72px;" onchange="saveAppState()">
-      </div>
-      <div class="row" style="margin-bottom:8px;">
-        <span class="hint" style="min-width:96px;">まとめフレーズ:</span>
-        <select id="chunkSize" onchange="saveAppState(); updateDisplay();" style="flex:1;">
-          <option value="1" selected>1フレーズずつ（おすすめ）</option>
-          <option value="2">2フレーズまとめ</option>
-          <option value="3">3フレーズまとめ</option>
-        </select>
-      </div>
-      <div class="row" style="margin-bottom:6px;">
-        <span class="hint" style="min-width:74px;">日本語の声:</span>
-        <select id="voiceJaSelect" onchange="saveVoicePrefs()" style="flex:1;"></select>
-      </div>
-      <div class="row" style="margin-bottom:0;">
-        <span class="hint" style="min-width:74px;">英語の声:</span>
-        <select id="voiceEnSelect" onchange="saveVoicePrefs()" style="flex:1;"></select>
-      </div>
-      <p class="hint" style="margin:6px 0 0 0;">
-        ※自動で自然な声（Natural / Google / Enhanced等）を優先します。iPhoneは「設定 → アクセシビリティ → 読み上げコンテンツ → 声」で「拡張品質」を入れるとさらに人間らしくなります。
-      </p>
-    </div>
+    </details>
 
     <details class="card" id="phraseListDetails">
       <summary style="cursor:pointer; list-style:none; display:flex; justify-content:space-between; align-items:center; gap:8px;">
