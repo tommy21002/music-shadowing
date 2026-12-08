@@ -953,7 +953,82 @@ function updateDisplay(stepText) {
     const nextP = song.phrases[nextIdx];
     nextEl.textContent = nextP ? `次: ${nextP.en}` : "";
   }
+  updateMediaSession(g.enDisplay, g.ja, song ? song.title : "耳だけ音楽シャドーイング");
   renderPhraseList();
+}
+
+// Pixel Watch / Android ロック画面メディアコントロール連動（Media Session API）
+let silentAudioEl = null;
+let mediaSessionInitialized = false;
+
+function createSilentWavUrl() {
+  // 8kHz / 8bit / 1ch / 1秒間の無音WAVをメモリ上で生成（外部ファイル不要）
+  const sampleRate = 8000;
+  const numSamples = sampleRate;
+  const buf = new ArrayBuffer(44 + numSamples);
+  const view = new DataView(buf);
+  const writeStr = (off, s) => { for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); };
+  writeStr(0, "RIFF");
+  view.setUint32(4, 36 + numSamples, true);
+  writeStr(8, "WAVE");
+  writeStr(12, "fmt ");
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true);
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate, true);
+  view.setUint16(32, 1, true);
+  view.setUint16(34, 8, true);
+  writeStr(36, "data");
+  view.setUint32(40, numSamples, true);
+  new Uint8Array(buf, 44).fill(128);
+  return URL.createObjectURL(new Blob([buf], { type: "audio/wav" }));
+}
+
+function initMediaSession() {
+  if (mediaSessionInitialized || !("mediaSession" in navigator)) return;
+  mediaSessionInitialized = true;
+  const safeSet = (action, fn) => {
+    try { navigator.mediaSession.setActionHandler(action, fn); } catch (e) {}
+  };
+  safeSet("play", () => { if (!isPlaying) startPlayback(); });
+  safeSet("pause", () => { if (isPlaying) stopPlayback(true); });
+  safeSet("stop", () => { if (isPlaying) stopPlayback(true); });
+  safeSet("previoustrack", () => { prevPhrase(); });
+  safeSet("nexttrack", () => { nextPhrase(); });
+}
+
+function startMediaSessionKeepAlive() {
+  initMediaSession();
+  if (!silentAudioEl) {
+    silentAudioEl = document.createElement("audio");
+    silentAudioEl.src = createSilentWavUrl();
+    silentAudioEl.loop = true;
+    silentAudioEl.playsInline = true;
+    silentAudioEl.volume = 0.01;
+  }
+  silentAudioEl.play().catch(() => {});
+}
+
+function stopMediaSessionKeepAlive() {
+  if (silentAudioEl) {
+    try { silentAudioEl.pause(); } catch (e) {}
+  }
+}
+
+function updateMediaSession(enText, jaText, songTitle) {
+  if (!("mediaSession" in navigator)) return;
+  initMediaSession();
+  try {
+    if (typeof MediaMetadata === "function") {
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: (enText || "耳だけ音楽シャドーイング").replace(/\n+/g, " / "),
+        artist: (jaText || "").replace(/\n+/g, " / "),
+        album: songTitle || "耳だけ音楽シャドーイング"
+      });
+    }
+    navigator.mediaSession.playbackState = isPlaying ? "playing" : "paused";
+  } catch (e) {}
 }
 
 async function requestWakeLock() {
@@ -1259,6 +1334,7 @@ function updateSinglePhraseBanner(song, idx, stepText) {
     nextEl.textContent = nextP ? `次: ${nextP.en}` : "";
   }
   currentIdx = idx;
+  updateMediaSession(p.en || "", (p.ja && p.ja !== "（意味メモ未入力）") ? p.ja : "", song ? song.title : "耳だけ音楽シャドーイング");
   // 画面全体が勝手にスクロールしないよう、ハイライトだけ切り替える
   const items = document.querySelectorAll("#phraseList .phrase-item");
   items.forEach((el, i) => {
@@ -1428,9 +1504,15 @@ function startPlayback() {
   btn.classList.remove("primary");
   btn.classList.add("stop");
   requestWakeLock();
+  initMediaSession();
   if (currentStage === 1) {
+    startMediaSessionKeepAlive();
+    const song = getCurrentSong();
+    const g = getPhraseGroup(song, currentIdx);
+    if (g) updateMediaSession(g.enDisplay, g.ja, song ? song.title : "耳だけ音楽シャドーイング");
     runLoop(runToken);
   } else {
+    stopMediaSessionKeepAlive();
     runFullSongStage(currentStage, runToken);
   }
 }
@@ -1439,10 +1521,14 @@ function stopPlayback(updateUi) {
   isPlaying = false;
   runToken++;
   window.speechSynthesis.cancel();
+  stopMediaSessionKeepAlive();
   try { if (ytPlayer && ytPlayer.pauseVideo) ytPlayer.pauseVideo(); } catch (e) {}
   const aud = document.getElementById("localAudio");
   if (aud) aud.pause();
   releaseWakeLock();
+  if ("mediaSession" in navigator) {
+    try { navigator.mediaSession.playbackState = "paused"; } catch (e) {}
+  }
   if (updateUi) {
     saveAppState();
     const btn = document.getElementById("playBtn");
