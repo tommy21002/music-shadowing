@@ -375,7 +375,7 @@
         まずは曲だけパッと追加したいときに。URLを貼るだけですぐ聴けます（あとからAIデータの上書きもOK）。
       </p>
       <div class="row">
-        <input type="text" id="quickAddTitle" placeholder="曲名（例: 藤井風 / 曲名）">
+        <input type="text" id="quickAddTitle" placeholder="曲名（例: アーティスト名 / 曲名）">
       </div>
       <div class="row">
         <input type="text" id="quickAddYoutube" placeholder="YouTubeのURLを貼り付け（https://youtu.be/...）">
@@ -388,7 +388,7 @@
     <div class="card">
       <h2>AI学習データ（JSON）から曲を読み込む</h2>
       <p class="hint" style="margin-top:0;">
-        AntigravityにURLを送れば自動で追加されます。スマホ単体で入れる場合は下の1タップ追加が使えます。
+        ChatGPTやGeminiなどのAIに作ってもらった学習データ（JSON）を、1タップまたはファイル選択で追加できます。
       </p>
       <div class="row">
         <button class="small-btn accent" onclick="importSongFromClipboard()">📋 コピーしたJSONを1タップで追加</button>
@@ -408,7 +408,7 @@
     <div class="card">
       <h2>いま選んでいる曲の名前・URLを編集</h2>
       <div class="row">
-        <input type="text" id="editTitle" placeholder="曲名（例: Prema #4 Love Like This）">
+        <input type="text" id="editTitle" placeholder="曲名（例: Amazing Grace）">
       </div>
       <div class="row">
         <input type="text" id="editYoutube" placeholder="YouTube URL または 動画ID">
@@ -426,154 +426,63 @@ const STORAGE_KEY = "music_shadowing_songs_v2";
 
 const DEFAULT_SONGS = [
   {
-    id: "prema-04-love-like-this",
-    title: "Prema #4 Love Like This（藤井風）",
-    youtubeUrl: "https://www.youtube.com/watch?v=jY_rYnvfKO0",
+    id: "sample-amazing-grace",
+    title: "【お試し】Amazing Grace（著作権フリー名曲）",
+    youtubeUrl: "",
     phrases: [
       {
-        en: "Love like this",
-        ja: "こんな愛（こういう形の愛）",
-        note: "like this は「ライク・ディス」より k が軽く落ちて「ライッ・ディス」に近く聞こえます。まずはタイトルの音の響きを0.8倍速でつかみましょう。",
+        en: "Amazing grace, how sweet the sound",
+        ja: "なんて素晴らしい恵みなんだろう、なんと心地よい響きだろう",
+        note: "表現: how + 形容詞 で「なんて〜なんだろう」という感嘆になります。発音: sweet the は t を強く出さず「スウィッ・ザ」と滑らかにつなげます。",
         start: 0,
-        end: 20
+        end: 0
+      },
+      {
+        en: "That saved a wretch like me",
+        ja: "こんな私を救ってくれたその恵み",
+        note: "表現: save は「救う」、like me は「私のような」。発音: saved a は d と a がつながって「セイヴダ」のように1語に聞こえます。",
+        start: 0,
+        end: 0
+      },
+      {
+        en: "I once was lost, but now am found",
+        ja: "かつては道を見失っていたけれど、今は見つけられた",
+        note: "表現: once は「かつて・昔は」。lost（迷子）と found（見つかった）の対比が印象的です。発音: but now は t を止めて「バッ・ナウ」と軽く区切ります。",
+        start: 0,
+        end: 0
+      },
+      {
+        en: "Was blind, but now I see",
+        ja: "何も見えていなかったけれど、今ははっきり見える",
+        note: "表現: now I see は日常英会話でも「なるほど、分かった」という意味でよく使います。発音: now I は「ナウワイ」と滑らかにつながります。",
+        start: 0,
+        end: 0
       }
     ]
   },
   {
-    id: "prema-01-casket-girl",
-    title: "Prema #1 Casket Girl（藤井風）",
-    youtubeUrl: "https://www.youtube.com/watch?v=cf2krp4Gl9E",
-    phrases: [
-      {
-        en: "Casket girl",
-        ja: "棺（ひつぎ）の中の少女（閉じこもった心の比喩）",
-        note: "casket は「キャスケット（棺・小箱）」。t の音は語尾で弱くなり「キャスケッ・ガール」のように繋がります。",
-        start: 0,
-        end: 20
-      }
-    ]
-  },
-  {
-    id: "prema-02-i-need-u-back",
-    title: "Prema #2 I Need U Back（藤井風）",
-    youtubeUrl: "https://www.youtube.com/watch?v=O7-0WvsNFiA",
-    phrases: [
-      {
-        en: "I need you back",
-        ja: "あなたに戻ってきてほしい（また君が必要だ）",
-        note: "need you は d と y がくっついて「ニージュ（need ya）」のように聞こえる定番の音のつながりです。",
-        start: 0,
-        end: 20
-      }
-    ]
-  },
-  {
-    id: "prema-03-hachiko",
-    title: "Prema #3 Hachikō（藤井風）",
-    youtubeUrl: "https://www.youtube.com/watch?v=QLAif0S_ud8",
-    phrases: [
-      {
-        en: "Waiting for you like Hachikō",
-        ja: "ハチ公のようにあなたを待っている",
-        note: "waiting for you は t が軽くら行っぽくなり「ウェイリン・フォー・ユー」のように滑らかに繋がります。",
-        start: 0,
-        end: 20
-      }
-    ]
-  },
-  {
-    id: "prema-05-prema",
-    title: "Prema #5 Prema（藤井風）",
-    youtubeUrl: "https://www.youtube.com/watch?v=Qxp-TYiShH0",
-    phrases: [
-      {
-        en: "Prema means pure love",
-        ja: "Prema（プレーマ）は「純粋な愛・無条件の愛」という意味",
-        note: "サンスクリット語で「至高の愛・無条件の愛」を表す言葉です。曲全体がこのテーマで歌われています。",
-        start: 0,
-        end: 20
-      }
-    ]
-  },
-  {
-    id: "prema-06-it-aint-over",
-    title: "Prema #6 It Ain't Over（藤井風）",
-    youtubeUrl: "https://www.youtube.com/watch?v=a2iohBRFrlc",
-    phrases: [
-      {
-        en: "It ain't over",
-        ja: "まだ終わっていないよ",
-        note: "ain't は is not の口語表現。it ain't over は t が繋がって「イッ・エイン・オーヴァー」→「イレイノーヴァー」のように1語に聞こえます。",
-        start: 0,
-        end: 20
-      }
-    ]
-  },
-  {
-    id: "prema-07-you",
-    title: "Prema #7 You（藤井風）",
-    youtubeUrl: "https://www.youtube.com/watch?v=Pxv7cfxyE7k",
-    phrases: [
-      {
-        en: "It's all about you",
-        ja: "すべてはあなたのこと（あなた次第）",
-        note: "all about you は「オーラバウチュ」のように l と a、t と y が一気にくっつく英語らしいリズムです。",
-        start: 0,
-        end: 20
-      }
-    ]
-  },
-  {
-    id: "prema-08-okay-goodbye",
-    title: "Prema #8 Okay, Goodbye（藤井風）",
-    youtubeUrl: "https://www.youtube.com/watch?v=EAtRDZQLsgk",
-    phrases: [
-      {
-        en: "Okay, goodbye",
-        ja: "わかった、さよなら",
-        note: "goodbye の d ははっきり発音せず、息を止める感じで「グッバイ」と短く切れます。",
-        start: 0,
-        end: 20
-      }
-    ]
-  },
-  {
-    id: "prema-09-forever-young",
-    title: "Prema #9 Forever Young（藤井風）",
-    youtubeUrl: "https://www.youtube.com/watch?v=tU953HcYdxU",
-    phrases: [
-      {
-        en: "Forever young",
-        ja: "いつまでも若く（心は変わらないまま）",
-        note: "forever は r の音が2回入るため、舌を巻く感じで「フォレヴァー・ヤング」と繋げて発音します。",
-        start: 0,
-        end: 20
-      }
-    ]
-  },
-  {
-    id: "sample-walk-01",
-    title: "【お試し】耳だけ5ステップ体験サンプル（ガイド音声のみ）",
+    id: "sample-daily-01",
+    title: "【お試し】日常英語シャドーイング体験（3フレーズ）",
     youtubeUrl: "",
     phrases: [
       {
         en: "Let it go and take it easy.",
         ja: "もう手放して、気楽にいこう。",
-        note: "let it go は「レット・イット・ゴー」ではなく、tがら行になって「レリゴー」とつながります。take it easy も「テイキリィージー」と1語のように聞こえます。",
+        note: "表現: take it easy は「気楽にね・無理しないで」の定番挨拶です。発音: let it go は「レリゴー」、take it easy は「テイキリィージー」と音がつながります。",
         start: 0,
         end: 0
       },
       {
         en: "I'm gonna find my own way.",
         ja: "自分なりの道を見つけていくよ。",
-        note: "going to が短くなって gonna（ガナ）になります。find my の d はほとんど消えて「ファインマイ」に近づきます。",
+        note: "表現: gonna は going to の会話表現、my own way は「自分なりのやり方」。発音: find my の d はほとんど消えて「ファインマイ」に近づきます。",
         start: 0,
         end: 0
       },
       {
         en: "Whatever happens, it's gonna be alright.",
         ja: "何が起きても、きっと大丈夫だよ。",
-        note: "whatever は「ワレヴァー」のように t が軽く響きます。be alright は「ビオーライ」と音が滑らかにつながります。",
+        note: "表現: whatever happens は「何が起きても」。発音: whatever は t が軽く「ワレヴァー」、be alright は「ビオーライ」とつながります。",
         start: 0,
         end: 0
       }
@@ -641,7 +550,9 @@ function initSyncKey() {
   }
   const btn = document.getElementById("syncNowBtn");
   if (btn) btn.style.display = syncKey ? "" : "none";
-  setSyncBadge(syncKey ? "☁ 同期待機" : "☁ オフライン", false);
+  const badge = document.getElementById("syncBadge");
+  if (badge) badge.style.display = syncKey ? "" : "none";
+  setSyncBadge(syncKey ? "☁ 同期待機" : "", false);
 }
 
 function buildStateObject() {
@@ -1579,7 +1490,7 @@ function nextPhrase() {
 async function speakTest() {
   const token = runToken;
   await speak("音声ガイドのテストです。自然な声で聞こえていますか。", "ja-JP", 1.0, token);
-  await speak("Love like this. Let's practice together.", "en-US", 0.9, token);
+  await speak("Amazing grace. Let's practice together.", "en-US", 0.9, token);
 }
 
 // 編集機能
