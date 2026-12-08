@@ -289,9 +289,17 @@
       </div>
       <div class="row" style="margin-bottom:8px;">
         <span class="hint">真似する間（秒）:</span>
-        <input type="number" id="pauseSec" value="3.5" step="0.5" min="1" max="10" style="width:80px;">
-        <span class="hint">英語読み速度:</span>
-        <input type="number" id="enRate" value="0.6" step="0.05" min="0.4" max="1.2" style="width:80px;">
+        <input type="number" id="pauseSec" value="3.5" step="0.5" min="1" max="10" style="width:72px;">
+        <span class="hint">英語速度:</span>
+        <input type="number" id="enRate" value="0.6" step="0.05" min="0.4" max="1.2" style="width:72px;">
+      </div>
+      <div class="row" style="margin-bottom:8px;">
+        <span class="hint" style="min-width:96px;">まとめフレーズ:</span>
+        <select id="chunkSize" onchange="updateDisplay()" style="flex:1;">
+          <option value="1">1フレーズずつ</option>
+          <option value="2" selected>2フレーズまとめ（おすすめ）</option>
+          <option value="3">3フレーズまとめ</option>
+        </select>
       </div>
       <div class="row" style="margin-bottom:6px;">
         <span class="hint" style="min-width:74px;">日本語の声:</span>
@@ -635,13 +643,56 @@ function renderSongSelect() {
   });
 }
 
+function getChunkSize() {
+  const el = document.getElementById("chunkSize");
+  const n = el ? parseInt(el.value, 10) : 2;
+  return (n >= 1 && n <= 3) ? n : 2;
+}
+
+function getPhraseGroup(song, idx) {
+  if (!song || !song.phrases || !song.phrases.length) return null;
+  const chunk = getChunkSize();
+  const slice = song.phrases.slice(idx, idx + chunk);
+  if (!slice.length) return null;
+  const endIdx = idx + slice.length - 1;
+  const label = slice.length > 1 ? `#${idx + 1}〜${endIdx + 1}` : `#${idx + 1}`;
+  const enList = slice.map(x => (x.en || "").trim()).filter(Boolean);
+  const jaList = slice.map(x => {
+    const t = (x.ja || "").trim();
+    return (t && t !== "（意味メモ未入力）") ? t : "";
+  }).filter(Boolean);
+  const notePieces = [];
+  for (const x of slice) {
+    for (const part of (x.note || "").split("。").map(s => s.trim()).filter(Boolean)) {
+      if (!notePieces.includes(part)) notePieces.push(part);
+      if (notePieces.length >= 2) break;
+    }
+    if (notePieces.length >= 2) break;
+  }
+  const timed = slice.filter(x => x.end > x.start);
+  const start = timed.length ? timed[0].start : 0;
+  const end = timed.length ? timed[timed.length - 1].end : 0;
+  return {
+    count: slice.length,
+    label,
+    enDisplay: enList.join(" / "),
+    enSpeak: enList.join(". "),
+    ja: jaList.join(" "),
+    note: notePieces.join("。"),
+    start,
+    end
+  };
+}
+
 function renderPhraseList() {
   const song = getCurrentSong();
   const list = document.getElementById("phraseList");
+  const chunk = getChunkSize();
   list.innerHTML = "";
   song.phrases.forEach((p, idx) => {
     const div = document.createElement("div");
-    div.className = "phrase-item" + (idx === currentIdx ? " active" : "");
+    const isAct = (idx >= currentIdx && idx < currentIdx + chunk);
+    div.className = "phrase-item" + (isAct ? " active" : "");
     const timeTxt = (p.end > p.start) ? ` [${p.start}s - ${p.end}s]` : " [音源区間なし]";
     div.innerHTML = `
       <div class="meta">#${idx + 1}${timeTxt}</div>
@@ -724,17 +775,17 @@ function loadLocalAudio(ev) {
 
 function updateDisplay(stepText) {
   const song = getCurrentSong();
-  const p = song.phrases[currentIdx];
+  const g = getPhraseGroup(song, currentIdx);
   if (stepText) document.getElementById("stepLabel").textContent = stepText;
-  if (!p) {
+  if (!g) {
     document.getElementById("dispEn").textContent = "フレーズがありません";
     document.getElementById("dispJa").textContent = "「曲・フレーズ設定」から追加してください";
     document.getElementById("dispNote").textContent = "";
     return;
   }
-  document.getElementById("dispEn").textContent = p.en;
-  document.getElementById("dispJa").textContent = p.ja;
-  document.getElementById("dispNote").textContent = p.note || "（解説メモなし）";
+  document.getElementById("dispEn").textContent = g.enDisplay;
+  document.getElementById("dispJa").textContent = g.ja;
+  document.getElementById("dispNote").textContent = g.note || "（解説メモなし）";
   renderPhraseList();
 }
 
@@ -950,58 +1001,60 @@ async function runLoop(token) {
   }
 
   while (token === runToken) {
-    const p = song.phrases[currentIdx];
+    const g = getPhraseGroup(song, currentIdx);
+    if (!g) break;
+    const chunk = g.count;
     const pauseMs = Math.max(1000, parseFloat(document.getElementById("pauseSec").value || "3.5") * 1000);
     const enRate = parseFloat(document.getElementById("enRate").value || "0.6");
-    const hasClip = (p.end > p.start) && (localAudioUrl || extractYoutubeId(song.youtubeUrl));
+    const hasClip = (g.end > g.start) && (localAudioUrl || extractYoutubeId(song.youtubeUrl));
 
     // Step 1: 日本語の意味（未入力時は自動スキップ）
-    if (document.getElementById("optMeaning").checked && p.ja && p.ja.trim() && p.ja !== "（意味メモ未入力）" && token === runToken) {
-      updateDisplay(`#${currentIdx + 1} ① 意味を聞く`);
-      await speak(`フレーズ${currentIdx + 1}。意味は、${p.ja}`, "ja-JP", 1.05, token);
+    if (document.getElementById("optMeaning").checked && g.ja && token === runToken) {
+      updateDisplay(`${g.label} ① 意味を聞く`);
+      await speak(`${g.ja}`, "ja-JP", 1.05, token);
       await sleep(500, token);
     }
 
     // Step 2: 単語と音のつながり
-    if (document.getElementById("optNote").checked && p.note && token === runToken) {
-      updateDisplay(`#${currentIdx + 1} ② 単語と音のつながり`);
-      await speak(p.note, "ja-JP", 1.05, token);
+    if (document.getElementById("optNote").checked && g.note && token === runToken) {
+      updateDisplay(`${g.label} ② 単語と音のつながり`);
+      await speak(g.note, "ja-JP", 1.05, token);
       await sleep(500, token);
     }
 
     // Step 3: ゆっくり英語＋真似
     if (document.getElementById("optSlowEn").checked && token === runToken) {
-      updateDisplay(`#${currentIdx + 1} ③ ゆっくり英語を聞く`);
-      await speak(p.en, "en-US", enRate, token);
-      updateDisplay(`#${currentIdx + 1} ③ 声に出して真似する`);
+      updateDisplay(`${g.label} ③ ゆっくり英語を聞く`);
+      await speak(g.enSpeak, "en-US", enRate, token);
+      updateDisplay(`${g.label} ③ 声に出して真似する`);
       await sleep(pauseMs, token);
       if (token === runToken) {
-        updateDisplay(`#${currentIdx + 1} ③ もう1回英語`);
-        await speak(p.en, "en-US", Math.min(1.0, enRate + 0.15), token);
+        updateDisplay(`${g.label} ③ もう1回英語`);
+        await speak(g.enSpeak, "en-US", Math.min(1.0, enRate + 0.15), token);
         await sleep(pauseMs, token);
       }
     }
 
     // Step 4: 曲 0.8倍速
     if (hasClip && document.getElementById("optSongSlow").checked && token === runToken) {
-      updateDisplay(`#${currentIdx + 1} ④ 曲で聞く（0.8倍速）`);
-      await playMediaSegment(p.start, p.end, 0.8, token);
-      updateDisplay(`#${currentIdx + 1} ④ 曲のリズムで真似する`);
+      updateDisplay(`${g.label} ④ 曲で聞く（0.8倍速）`);
+      await playMediaSegment(g.start, g.end, 0.8, token);
+      updateDisplay(`${g.label} ④ 曲のリズムで真似する`);
       await sleep(pauseMs, token);
     }
 
     // Step 5: 曲 1.0倍速（原速）
     if (hasClip && document.getElementById("optSongNorm").checked && token === runToken) {
-      updateDisplay(`#${currentIdx + 1} ⑤ 原速で一緒にシャドーイング`);
-      await playMediaSegment(p.start, p.end, 1.0, token);
+      updateDisplay(`${g.label} ⑤ 原速で一緒にシャドーイング`);
+      await playMediaSegment(g.start, g.end, 1.0, token);
       await sleep(1200, token);
     }
 
     if (token !== runToken) break;
 
-    // 次のフレーズへ
-    if (currentIdx + 1 < song.phrases.length) {
-      currentIdx++;
+    // 次のフレーズセットへ
+    if (currentIdx + chunk < song.phrases.length) {
+      currentIdx += chunk;
     } else if (document.getElementById("optLoopAll").checked) {
       currentIdx = 0;
     } else {
@@ -1051,7 +1104,12 @@ function stopPlayback(updateUi) {
 function prevPhrase() {
   const song = getCurrentSong();
   if (!song || song.phrases.length === 0) return;
-  currentIdx = (currentIdx - 1 + song.phrases.length) % song.phrases.length;
+  const chunk = getChunkSize();
+  if (currentIdx - chunk >= 0) {
+    currentIdx -= chunk;
+  } else {
+    currentIdx = Math.max(0, Math.floor((song.phrases.length - 1) / chunk) * chunk);
+  }
   updateDisplay();
   if (isPlaying) { stopPlayback(false); startPlayback(); }
 }
@@ -1059,7 +1117,8 @@ function prevPhrase() {
 function nextPhrase() {
   const song = getCurrentSong();
   if (!song || song.phrases.length === 0) return;
-  currentIdx = (currentIdx + 1) % song.phrases.length;
+  const chunk = getChunkSize();
+  currentIdx = (currentIdx + chunk < song.phrases.length) ? (currentIdx + chunk) : 0;
   updateDisplay();
   if (isPlaying) { stopPlayback(false); startPlayback(); }
 }
