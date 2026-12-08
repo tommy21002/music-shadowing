@@ -258,12 +258,8 @@
       <div class="row" style="margin-bottom:6px;">
         <span class="hint" id="sourceSummary">音源: 未設定（ガイド音声のみで動作）</span>
       </div>
-      <div class="row" style="margin-bottom:8px;">
-        <span class="hint" id="stageStats" style="color:var(--accent2); font-weight:bold;">進捗: S1 0回 / S2 0回 / S3 0回</span>
-      </div>
       <div class="row" style="margin-bottom:0;">
-        <button class="small-btn accent" id="autoFetchBtn" onclick="autoFetchLyricsForCurrentSong()">全フレーズ自動取得（秒数・意味・解説）</button>
-        <span class="hint" id="autoFetchStatus"></span>
+        <span class="hint" id="stageStats" style="color:var(--accent2); font-weight:bold;">進捗: S1 0回 / S2 0回 / S3 0回</span>
       </div>
     </div>
 
@@ -357,71 +353,34 @@
   <!-- 曲・フレーズ設定タブ -->
   <div id="tab-edit" class="hidden">
     <div class="card">
-      <h2>曲の基本設定</h2>
-      <div class="row">
-        <input type="text" id="editTitle" placeholder="曲名（例: 好きな英語曲 #1）">
-      </div>
-      <div class="row">
-        <input type="text" id="editYoutube" placeholder="YouTube URL または 動画ID（空欄ならガイド音声のみ／MP3再生）">
-      </div>
-      <div class="row">
-        <button class="small-btn accent" onclick="saveSongMeta()">曲設定を保存</button>
-        <button class="small-btn" onclick="createNewSong()">新しい曲を追加</button>
-        <button class="small-btn" onclick="deleteCurrentSong()" style="color:var(--danger);">この曲を削除</button>
-      </div>
-    </div>
-
-    <div class="card">
-      <h2>フレーズを追加（1行ずつ）</h2>
-      <div class="row"><input type="text" id="addEn" placeholder="英語フレーズ（例: Let it go and breathe easy）"></div>
-      <div class="row"><input type="text" id="addJa" placeholder="日本語の意味（例: 手放して気楽に深呼吸しよう）"></div>
-      <div class="row"><input type="text" id="addNote" placeholder="単語・音のつながり解説（例: let it go はレリゴーとつながります）"></div>
-      <div class="row">
-        <input type="number" id="addStart" placeholder="開始秒（例: 42）" step="0.5" min="0" style="flex:1;">
-        <button class="small-btn" onclick="captureTime('addStart')">今の秒をセット</button>
-        <input type="number" id="addEnd" placeholder="終了秒（例: 48）" step="0.5" min="0" style="flex:1;">
-        <button class="small-btn" onclick="captureTime('addEnd')">今の秒をセット</button>
-      </div>
-      <button class="small-btn accent" onclick="addPhrase()">フレーズを追加</button>
-    </div>
-
-    <div class="card">
-      <h2>曲名から全フレーズを自動取得（LRCLIB・秒数つき）</h2>
+      <h2>AI学習データ（JSON）から曲を読み込む</h2>
       <p class="hint" style="margin-top:0;">
-        公開データベース（LRCLIB）から秒数付きの全フレーズを取り込み、この端末のブラウザ内だけに保存します。
+        AIに作ってもらった自然な日本語訳・発音解説つきのJSONを、ファイル選択または貼り付けで取り込みます。
       </p>
       <div class="row">
-        <input type="text" id="lrcArtist" placeholder="アーティスト名（例: Fujii Kaze）" style="flex:1;">
-        <input type="text" id="lrcTrack" placeholder="曲名（例: Love Like This）" style="flex:1;">
+        <label class="small-btn accent">
+          JSONファイルを選んで読み込む
+          <input type="file" id="jsonFileInput" accept=".json,application/json" style="display:none;" onchange="importSongJsonFile(event)">
+        </label>
       </div>
-      <div class="row" style="margin-bottom:0;">
-        <button class="small-btn accent" onclick="autoFetchLyricsManual()">検索して全フレーズを取り込む</button>
-        <span class="hint" id="lrcManualStatus"></span>
-      </div>
-    </div>
-
-    <div class="card">
-      <h2>歌詞・LRC（時間付き）を一括貼り付けして全行登録（個人用）</h2>
-      <p class="hint" style="margin-top:0;">
-        手元の歌詞テキストや LRC（<code>[00:15.0] 英語</code>）を貼るだけで、1行ずつ自動でフレーズ化します。<br>
-        <code>英語 | 日本語の意味 | 音のつながり解説</code> の区切りで貼れば、意味と解説も一気に登録できます。
-      </p>
-      <textarea id="bulkLyricsBox" placeholder="[00:15.0] 英語フレーズ | 日本語の意味 | 音のつながり解説&#10;[00:22.0] 次のフレーズ | 次の意味"></textarea>
-      <div class="row" style="margin-top:10px; margin-bottom:0;">
-        <button class="small-btn accent" onclick="importBulkLyrics(false)">今の曲に全行を追加</button>
-        <button class="small-btn" onclick="importBulkLyrics(true)">今の曲を入れ替え</button>
-      </div>
-    </div>
-
-    <div class="card">
-      <h2>AIが作った学習データ（JSON）を一括読み込み・書き出し</h2>
-      <p class="hint" style="margin-top:0;">
-        Antigravity に「この曲のシャドーイング用JSONを作って」と頼んで、ここに貼り付けて読み込むだけで曲セットを追加できます。
-      </p>
       <textarea id="jsonBox" placeholder='{"title":"曲名","youtubeUrl":"https://youtu.be/...","phrases":[{"en":"...","ja":"...","note":"...","start":10,"end":16}]}'></textarea>
       <div class="row" style="margin-top:10px; margin-bottom:0;">
-        <button class="small-btn accent" onclick="importSongJson()">JSONから曲を追加</button>
+        <button class="small-btn accent" onclick="importSongJson()">貼り付けたJSONから曲を追加</button>
         <button class="small-btn" onclick="exportCurrentJson()">今の曲をJSONで表示</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>曲の基本設定（YouTube URL・曲名）</h2>
+      <div class="row">
+        <input type="text" id="editTitle" placeholder="曲名（例: Prema #4 Love Like This）">
+      </div>
+      <div class="row">
+        <input type="text" id="editYoutube" placeholder="YouTube URL または 動画ID">
+      </div>
+      <div class="row" style="margin-bottom:0;">
+        <button class="small-btn accent" onclick="saveSongMeta()">曲設定を保存</button>
+        <button class="small-btn" onclick="deleteCurrentSong()" style="color:var(--danger);">この曲を削除</button>
       </div>
     </div>
   </div>
@@ -1334,11 +1293,6 @@ function fillEditFields() {
   const song = getCurrentSong();
   document.getElementById("editTitle").value = song.title || "";
   document.getElementById("editYoutube").value = song.youtubeUrl || "";
-  const guessed = guessTrackAndArtist(song.title || "");
-  const aEl = document.getElementById("lrcArtist");
-  const tEl = document.getElementById("lrcTrack");
-  if (aEl) aEl.value = guessed.artist;
-  if (tEl) tEl.value = guessed.track;
 }
 
 function saveSongMeta() {
@@ -1349,20 +1303,6 @@ function saveSongMeta() {
   renderSongSelect();
   setupMediaForCurrentSong();
   alert("曲設定を保存しました。");
-}
-
-function createNewSong() {
-  const title = prompt("新しい曲セットの名前を入力してください（例: 藤井風 英語曲1）");
-  if (!title) return;
-  const s = { id: "song-" + Date.now(), title: title.trim(), youtubeUrl: "", phrases: [] };
-  songs.push(s);
-  currentSongId = s.id;
-  currentIdx = 0;
-  saveSongs();
-  renderSongSelect();
-  renderPhraseList();
-  fillEditFields();
-  setupMediaForCurrentSong();
 }
 
 function deleteCurrentSong() {
@@ -1376,459 +1316,15 @@ function deleteCurrentSong() {
   currentIdx = 0;
   saveSongs();
   renderSongSelect();
+  renderStageStats();
   renderPhraseList();
   fillEditFields();
   setupMediaForCurrentSong();
 }
 
-function captureTime(inputId) {
-  let t = 0;
-  if (localAudioUrl) {
-    t = document.getElementById("localAudio").currentTime || 0;
-  } else if (ytPlayer && typeof ytPlayer.getCurrentTime === "function") {
-    try { t = ytPlayer.getCurrentTime() || 0; } catch (e) {}
-  }
-  document.getElementById(inputId).value = Math.round(t * 2) / 2;
-}
-
-function addPhrase() {
-  const en = document.getElementById("addEn").value.trim();
-  const ja = document.getElementById("addJa").value.trim();
-  const note = document.getElementById("addNote").value.trim();
-  const start = parseFloat(document.getElementById("addStart").value || "0") || 0;
-  const end = parseFloat(document.getElementById("addEnd").value || "0") || 0;
-  if (!en || !ja) {
-    alert("英語フレーズと日本語の意味は必須です。");
-    return;
-  }
-  const song = getCurrentSong();
-  song.phrases.push({ en, ja, note, start, end });
-  saveSongs();
-  renderSongSelect();
-  renderPhraseList();
-  document.getElementById("addEn").value = "";
-  document.getElementById("addJa").value = "";
-  document.getElementById("addNote").value = "";
-  document.getElementById("addStart").value = "";
-  document.getElementById("addEnd").value = "";
-  alert("フレーズを追加しました。");
-}
-
-function normalizeAscii(str) {
-  return (str || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-}
-
-function guessTrackAndArtist(rawTitle) {
-  let title = (rawTitle || "").trim();
-  let artist = "";
-  const paren = title.match(/[（(]([^）)]+)[）)]\s*$/);
-  if (paren) {
-    artist = paren[1].trim();
-    title = title.slice(0, paren.index).trim();
-  }
-  if (artist === "藤井風" || artist.includes("藤井風")) artist = "Fujii Kaze";
-  // "Prema #4 Love Like This" のようなプレフィックスを除去
-  title = title.replace(/^[^#]*#\d+\s*/, "").trim();
-  return {
-    artist: normalizeAscii(artist),
-    track: normalizeAscii(title)
-  };
-}
-
-function parseLrcText(raw, defaultJa) {
-  const lines = (raw || "").split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-  const parsed = [];
-  for (const line of lines) {
-    let start = 0;
-    let hasTs = false;
-    let body = line;
-    const m = body.match(/^\[(\d{1,2}):(\d{2}(?:\.\d{1,3})?)\]\s*(.*)$/);
-    if (m) {
-      start = parseInt(m[1], 10) * 60 + parseFloat(m[2]);
-      hasTs = true;
-      body = m[3].trim();
-    }
-    if (!body || /^[\s♪♫・\-—]+$/.test(body)) continue;
-    const parts = body.split("|").map(s => s.trim());
-    parsed.push({
-      en: parts[0] || "",
-      ja: parts[1] !== undefined ? parts[1] : defaultJa,
-      note: parts[2] || "",
-      start: Math.round(start * 10) / 10,
-      end: 0,
-      _hasTs: hasTs
-    });
-  }
-  for (let i = 0; i < parsed.length; i++) {
-    if (parsed[i]._hasTs) {
-      if (i + 1 < parsed.length && parsed[i + 1]._hasTs && parsed[i + 1].start > parsed[i].start) {
-        parsed[i].end = Math.max(parsed[i + 1].start, Math.round((parsed[i].start + 1.5) * 10) / 10);
-      } else {
-        parsed[i].end = Math.round((parsed[i].start + 6) * 10) / 10;
-      }
-    }
-    delete parsed[i]._hasTs;
-  }
-  return parsed;
-}
-
-const TR_CACHE_KEY = "music_shadowing_tr_cache_v2";
-
-function softenJapanese(text) {
-  let s = (text || "").trim();
-  if (!s) return "";
-  // 硬い主語・人称をやわらげる
-  s = s.replace(/^私は[、,\s]*/g, "")
-       .replace(/^私が[、,\s]*/g, "")
-       .replace(/、私は/g, "、")
-       .replace(/あなたの/g, "君の")
-       .replace(/あなたを/g, "君を")
-       .replace(/あなたに/g, "君に")
-       .replace(/あなたは/g, "君は")
-       .replace(/あなたが/g, "君が")
-       .replace(/あなたと/g, "君と")
-       .replace(/あなた/g, "君");
-
-  // 丁寧語・硬い語尾を自然な話し言葉へ（長い表現から順に）
-  const reps = [
-    [/しないでください/g, "しないで"],
-    [/ないでください/g, "ないで"],
-    [/てください/g, "て"],
-    [/でください/g, "で"],
-    [/ください/g, "ちょうだい"],
-    [/することができます/g, "できる"],
-    [/することができません/g, "できない"],
-    [/することができた/g, "できた"],
-    [/することができなかった/g, "できなかった"],
-    [/必要があります/g, "必要がある"],
-    [/ありませんでした/g, "なかった"],
-    [/ではありません/g, "じゃない"],
-    [/じゃありません/g, "じゃない"],
-    [/ではありませんか/g, "じゃないか"],
-    [/思いませんでした/g, "思わなかった"],
-    [/わかりませんでした/g, "わからなかった"],
-    [/分かりませんでした/g, "分からなかった"],
-    [/知りませんでした/g, "知らなかった"],
-    [/しませんでした/g, "しなかった"],
-    [/できませんでした/g, "できなかった"],
-    [/いませんでした/g, "いなかった"],
-    [/感じませんでした/g, "感じなかった"],
-    [/見えませんでした/g, "見えなかった"],
-    [/([えけせてねへめれげぜでべぺ])ませんでした/g, "$1なかった"],
-    [/しましょう/g, "しよう"],
-    [/行きましょう/g, "行こう"],
-    [/歩きましょう/g, "歩こう"],
-    [/話しましょう/g, "話そう"],
-    [/見ましょう/g, "見よう"],
-    [/([えけせてねへめれげぜでべぺ])ましょう/g, "$1よう"],
-    [/ていません/g, "てない"],
-    [/でいません/g, "でない"],
-    [/していません/g, "してない"],
-    [/していました/g, "してた"],
-    [/しています/g, "してる"],
-    [/ていました/g, "てた"],
-    [/でいました/g, "でた"],
-    [/ています/g, "てる"],
-    [/でいます/g, "でる"],
-    [/できません/g, "できない"],
-    [/できます/g, "できる"],
-    [/ありません/g, "ない"],
-    [/あります/g, "ある"],
-    [/いません/g, "いない"],
-    [/います/g, "いる"],
-    [/思いました/g, "思った"],
-    [/思います/g, "思う"],
-    [/感じました/g, "感じた"],
-    [/感じます/g, "感じる"],
-    [/わかりました/g, "わかった"],
-    [/わかります/g, "わかる"],
-    [/分かりました/g, "分かった"],
-    [/分かります/g, "分かる"],
-    [/なりました/g, "なった"],
-    [/なります/g, "なる"],
-    [/見つけました/g, "見つけた"],
-    [/見つけます/g, "見つける"],
-    [/見えました/g, "見えた"],
-    [/見えます/g, "見える"],
-    [/聞きました/g, "聞いた"],
-    [/聞きます/g, "聞く"],
-    [/言いました/g, "言った"],
-    [/言います/g, "言う"],
-    [/行きました/g, "行った"],
-    [/行きます/g, "行く"],
-    [/来ました/g, "来た"],
-    [/来ます/g, "来る"],
-    [/しました/g, "した"],
-    [/します/g, "する"],
-    [/でしょう/g, "だろう"],
-    [/なのです/g, "なんだ"],
-    [/のです/g, "んだ"],
-    [/んです/g, "んだ"],
-    [/でした/g, "だった"],
-    [/愛しました/g, "愛した"],
-    [/愛します/g, "愛する"],
-    [/待ちました/g, "待った"],
-    [/待ちます/g, "待つ"],
-    [/持ちました/g, "持った"],
-    [/持ちます/g, "持つ"],
-    [/戻りました/g, "戻った"],
-    [/戻ります/g, "戻る"],
-    [/変わりました/g, "変わった"],
-    [/変わります/g, "変わる"],
-    [/終わりました/g, "終わった"],
-    [/終わります/g, "終わる"],
-    [/始まりました/g, "始まった"],
-    [/始まります/g, "始まる"],
-    [/願いました/g, "願った"],
-    [/願います/g, "願う"],
-    [/祈りました/g, "祈った"],
-    [/祈ります/g, "祈る"],
-    [/探しました/g, "探した"],
-    [/探します/g, "探す"],
-    [/話しました/g, "話した"],
-    [/話します/g, "話す"],
-    [/信じました/g, "信じた"],
-    [/信じます/g, "信じる"],
-    [/見ました/g, "見た"],
-    [/見ます/g, "見る"],
-    [/生きました/g, "生きた"],
-    [/生きます/g, "生きる"],
-    [/泣きました/g, "泣いた"],
-    [/泣きます/g, "泣く"],
-    [/笑いました/g, "笑った"],
-    [/笑います/g, "笑う"],
-    [/歩きました/g, "歩いた"],
-    [/歩きます/g, "歩く"],
-    [/守りました/g, "守った"],
-    [/守ります/g, "守る"],
-    [/呼びました/g, "呼んだ"],
-    [/呼びます/g, "呼ぶ"],
-    // え段の一段動詞（忘れます→忘れる、見せます→見せる 等）
-    [/([えけせてねへめれげぜでべぺ])ます(?=[。！？!?、\s]|$)/g, "$1る"],
-    [/([えけせてねへめれげぜでべぺ])ました(?=[。！？!?、\s]|$)/g, "$1た"],
-    // 形容詞・たい・ない + です → ですを省く
-    [/([いないし])です(?=[。！？!?、\s]|$)/g, "$1"],
-    [/です(?=[。！？!?、\s]|$)/g, "だよ"]
-  ];
-  for (const [re, to] of reps) {
-    s = s.replace(re, to);
-  }
-  return s.replace(/\s+/g, " ").trim();
-}
-
-function loadTrCache() {
-  try { return JSON.parse(localStorage.getItem(TR_CACHE_KEY) || "{}"); } catch (e) { return {}; }
-}
-
-function saveTrCache(cache) {
+function importSongJsonText(rawText) {
   try {
-    const keys = Object.keys(cache);
-    if (keys.length > 600) {
-      keys.slice(0, keys.length - 500).forEach(k => delete cache[k]);
-    }
-    localStorage.setItem(TR_CACHE_KEY, JSON.stringify(cache));
-  } catch (e) {}
-}
-
-function generatePronunciationNote(en) {
-  const s = (en || "").trim();
-  if (!s) return "";
-  const lower = s.toLowerCase();
-  const tips = [];
-
-  const rules = [
-    [/\bgonna\b/i, "gonna は going to のくだけた音で「ゴナ」と短く言います"],
-    [/\bwanna\b/i, "wanna は want to が縮まった「ワナ」の音です"],
-    [/\bgotta\b/i, "gotta は got to が縮まった「ガタ」の音です"],
-    [/\bkinda\b/i, "kinda は kind of が縮まった「カインダ」の音です"],
-    [/\b('?cause|cuz)\b/i, "'cause は because の頭が落ちた「カズ」の音です"],
-    [/\b(need you|need u)\b/i, "need you は d と y がくっついて「ニージュ」に近く聞こえます"],
-    [/\b(want you|want u)\b/i, "want you は t と y がくっついて「ウォンチュ」に近く聞こえます"],
-    [/\b(got you|gotcha)\b/i, "got you は t と y が混ざって「ガッチャ」と聞こえます"],
-    [/\b(miss you|miss u)\b/i, "miss you は s と y がくっついて「ミッシュ」に近く聞こえます"],
-    [/\b(love you|love u)\b/i, "love you は「ラヴュ」のように滑らかにつながります"],
-    [/\b(did you|did u)\b/i, "did you は d と y が混ざって「ディジュ」と聞こえます"],
-    [/\b(don't you|don't u)\b/i, "don't you は「ドンチュ」のように1語っぽくつながります"],
-    [/\b(would you|could you)\b/i, "would/could you は d と y が混ざって「ウッジュ／クッジュ」と聞こえます"],
-    [/\blike (this|that)\b/i, "like this/that は k が軽く落ちて「ライッ・ディス」に近く聞こえます"],
-    [/\b(don't|can't|won't|didn't|couldn't|wouldn't)\b/i, "否定形の語尾の t ははっきり出さず、軽く息を止めるように発音します"],
-    [/\b[a-z]{3,}in'\b/i, "語尾の -in' は -ing の g を落とした自然な歌い方です"]
-  ];
-
-  for (const [re, msg] of rules) {
-    if (re.test(s)) {
-      tips.push(msg);
-      if (tips.length >= 2) break;
-    }
-  }
-
-  // 子音終わり＋母音始まりのリンキングを最大1組拾う
-  if (tips.length < 2) {
-    const words = s.replace(/[.,!?"()]/g, "").split(/\s+/).filter(Boolean);
-    const vowels = /^[aeiou]/i;
-    const consEnd = /[bcdfghjklmnpqrstvwxz]$/i;
-    for (let i = 0; i < words.length - 1; i++) {
-      const w1 = words[i], w2 = words[i + 1];
-      if (w1.length >= 2 && w2.length >= 1 && consEnd.test(w1) && vowels.test(w2)) {
-        tips.push(`「${w1} ${w2}」は語尾と次の頭が1語のように滑らかにつながります`);
-        break;
-      }
-    }
-  }
-
-  return tips.join("。");
-}
-
-async function translateEnToJa(en, cache) {
-  const key = (en || "").trim();
-  if (!key) return "";
-  // すでに日本語が中心の行はそのまま返す
-  if (/[\u3040-\u30ff\u4e00-\u9faf]/.test(key) && !/[a-zA-Z]{3,}/.test(key)) {
-    return key;
-  }
-  if (cache[key]) return cache[key];
-  try {
-    const qs = new URLSearchParams({ q: key, langpair: "en|ja" });
-    const res = await fetch("https://api.mymemory.translated.net/get?" + qs.toString());
-    if (!res.ok) return "";
-    const data = await res.json();
-    const tr = (data && data.responseData && data.responseData.translatedText) ? String(data.responseData.translatedText).trim() : "";
-    if (tr && !tr.toUpperCase().includes("MYMEMORY WARNING")) {
-      const soft = softenJapanese(tr);
-      cache[key] = soft;
-      return soft;
-    }
-  } catch (e) {}
-  return "";
-}
-
-async function enrichPhrasesWithJaAndNotes(phrases, statusElId) {
-  const st = document.getElementById(statusElId);
-  const cache = loadTrCache();
-  // 1. まず音のつながり解説を全行へ即座に付与
-  for (const p of phrases) {
-    if (!p.note) p.note = generatePronunciationNote(p.en);
-  }
-  // 2. ユニークな英語行だけ日本語訳を取得（3並列）
-  const uniqueEn = [...new Set(phrases.filter(p => !p.ja).map(p => p.en.trim()).filter(Boolean))];
-  let done = 0;
-  let idx = 0;
-  const worker = async () => {
-    while (idx < uniqueEn.length) {
-      const myEn = uniqueEn[idx++];
-      await translateEnToJa(myEn, cache);
-      done++;
-      if (st) st.textContent = `日本語訳を作成中... (${done}/${uniqueEn.length})`;
-    }
-  };
-  const workers = Array.from({ length: Math.min(3, uniqueEn.length) }, () => worker());
-  await Promise.all(workers);
-  saveTrCache(cache);
-  for (const p of phrases) {
-    if (!p.ja) {
-      const tr = cache[p.en.trim()] || "";
-      if (tr) p.ja = tr;
-    }
-  }
-}
-
-async function fetchLyricsFromLrclib(artist, track, statusElId) {
-  const st = document.getElementById(statusElId);
-  if (st) st.textContent = "フレーズ取得中...";
-  try {
-    let items = [];
-    if (artist && track) {
-      const qs = new URLSearchParams({ artist_name: artist, track_name: track });
-      const res = await fetch("https://lrclib.net/api/search?" + qs.toString());
-      if (res.ok) items = await res.json();
-    }
-    if ((!Array.isArray(items) || !items.some(x => x && x.syncedLyrics)) && track) {
-      const qs2 = new URLSearchParams({ q: (artist ? artist + " " : "") + track });
-      const res2 = await fetch("https://lrclib.net/api/search?" + qs2.toString());
-      if (res2.ok) items = await res2.json();
-    }
-    const hit = (Array.isArray(items) ? items : []).find(x => x && x.syncedLyrics);
-    if (!hit) {
-      if (st) st.textContent = "秒数つきフレーズが見つかりませんでした";
-      alert("秒数つきのフレーズが見つかりませんでした。「曲・フレーズ設定」タブでアーティスト名・曲名（英語）を調整して再検索してみてください。");
-      return;
-    }
-    const parsed = parseLrcText(hit.syncedLyrics, "");
-    if (parsed.length === 0) {
-      if (st) st.textContent = "取り込める行がありませんでした";
-      return;
-    }
-    await enrichPhrasesWithJaAndNotes(parsed, statusElId);
-    const song = getCurrentSong();
-    song.phrases = parsed;
-    currentIdx = 0;
-    saveSongs();
-    renderSongSelect();
-    renderPhraseList();
-    updateDisplay("待機中");
-    const jaCount = parsed.filter(p => p.ja).length;
-    const noteCount = parsed.filter(p => p.note).length;
-    if (st) st.textContent = `${parsed.length}フレーズ取得（訳${jaCount}・解説${noteCount}）`;
-    switchTab("walk");
-  } catch (e) {
-    if (st) st.textContent = "通信エラー";
-    alert("取得に失敗しました: " + (e && e.message ? e.message : String(e)));
-  }
-}
-
-async function autoFetchLyricsForCurrentSong() {
-  const song = getCurrentSong();
-  if (!song) return;
-  const { artist, track } = guessTrackAndArtist(song.title || "");
-  if (!track) {
-    alert("曲名から検索語を作れませんでした。「曲・フレーズ設定」タブから曲名を入れて検索してください。");
-    return;
-  }
-  const btn = document.getElementById("autoFetchBtn");
-  if (btn) btn.disabled = true;
-  try {
-    await fetchLyricsFromLrclib(artist, track, "autoFetchStatus");
-  } finally {
-    if (btn) btn.disabled = false;
-  }
-}
-
-async function autoFetchLyricsManual() {
-  const artist = (document.getElementById("lrcArtist").value || "").trim();
-  const track = (document.getElementById("lrcTrack").value || "").trim();
-  if (!track) {
-    alert("曲名を入力してください。");
-    return;
-  }
-  await fetchLyricsFromLrclib(artist, track, "lrcManualStatus");
-}
-
-function importBulkLyrics(replaceAll) {
-  const raw = document.getElementById("bulkLyricsBox").value;
-  const parsed = parseLrcText(raw, "（意味メモ未入力）");
-  if (parsed.length === 0) {
-    alert("テキストを貼り付けてください。");
-    return;
-  }
-  const song = getCurrentSong();
-  if (replaceAll) {
-    song.phrases = parsed;
-    currentIdx = 0;
-  } else {
-    song.phrases = song.phrases.concat(parsed);
-  }
-  saveSongs();
-  renderSongSelect();
-  renderPhraseList();
-  updateDisplay();
-  document.getElementById("bulkLyricsBox").value = "";
-  switchTab("walk");
-  alert(`${parsed.length}フレーズを一括登録しました。`);
-}
-
-function importSongJson() {
-  try {
-    const data = JSON.parse(document.getElementById("jsonBox").value.trim());
+    const data = JSON.parse((rawText || "").trim());
     if (!data.title || !Array.isArray(data.phrases)) {
       throw new Error("title と phrases（配列）が必要です");
     }
@@ -1836,6 +1332,7 @@ function importSongJson() {
       id: "song-" + Date.now(),
       title: String(data.title),
       youtubeUrl: String(data.youtubeUrl || ""),
+      stats: { s1: 0, s2: 0, s3: 0 },
       phrases: data.phrases.map(p => ({
         en: String(p.en || ""),
         ja: String(p.ja || ""),
@@ -1849,14 +1346,31 @@ function importSongJson() {
     currentIdx = 0;
     saveSongs();
     renderSongSelect();
+    renderStageStats();
     renderPhraseList();
     setupMediaForCurrentSong();
-    updateDisplay();
+    fillEditFields();
+    updateDisplay("待機中");
     switchTab("walk");
     alert(`「${s.title}」を読み込みました（${s.phrases.length}フレーズ）。`);
   } catch (e) {
     alert("JSONの形式が正しくありません: " + e.message);
   }
+}
+
+function importSongJson() {
+  importSongJsonText(document.getElementById("jsonBox").value);
+}
+
+function importSongJsonFile(ev) {
+  const file = ev.target.files && ev.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    importSongJsonText(String(reader.result || ""));
+    ev.target.value = "";
+  };
+  reader.readAsText(file, "UTF-8");
 }
 
 function exportCurrentJson() {
