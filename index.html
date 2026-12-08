@@ -441,6 +441,20 @@
         <button class="small-btn" onclick="deleteCurrentSong()" style="color:var(--danger);">この曲を削除</button>
       </div>
     </div>
+
+    <div class="card hidden" id="androidSyncCard">
+      <h2>☁ クラウド同期の合言葉（Androidアプリ用）</h2>
+      <p class="hint" style="margin-top:0;">
+        専用URL（#k=...入り）をそのまま貼るか、合言葉だけを入力して保存すると、PCや他の端末と曲・進捗が自動同期されます。
+      </p>
+      <div class="row">
+        <input type="text" id="androidSyncKeyInput" placeholder="専用URL または 合言葉を貼り付け">
+      </div>
+      <div class="row" style="margin-bottom:0;">
+        <button class="small-btn accent" onclick="saveAndroidSyncKey()">合言葉を保存して同期する</button>
+        <button class="small-btn" onclick="clearAndroidSyncKey()" style="color:var(--danger);">同期を解除</button>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -559,6 +573,53 @@ function setSyncBadge(text, isOn) {
   b.classList.toggle("on", Boolean(isOn));
 }
 
+function isAndroidApp() {
+  return typeof window !== "undefined" && Boolean(window.AndroidBridge);
+}
+
+function updateSyncUiVisibility() {
+  const btn = document.getElementById("syncNowBtn");
+  if (btn) btn.style.display = syncKey ? "" : "none";
+  const badge = document.getElementById("syncBadge");
+  if (badge) badge.style.display = syncKey ? "" : "none";
+  setSyncBadge(syncKey ? "☁ 同期待機" : "", false);
+  const card = document.getElementById("androidSyncCard");
+  if (card) {
+    card.classList.toggle("hidden", !isAndroidApp());
+  }
+  const inp = document.getElementById("androidSyncKeyInput");
+  if (inp && syncKey && !inp.value) {
+    inp.value = syncKey;
+  }
+}
+
+function saveAndroidSyncKey() {
+  const inp = document.getElementById("androidSyncKeyInput");
+  let raw = (inp ? inp.value : "").trim();
+  if (!raw) {
+    alert("専用URLまたは合言葉を入力してください。");
+    return;
+  }
+  const m = raw.match(/(?:^|[#&?])k=([^&#]+)/);
+  if (m && m[1]) {
+    raw = decodeURIComponent(m[1]).trim();
+  }
+  syncKey = raw;
+  try { localStorage.setItem(SYNC_KEY_STORAGE, syncKey); } catch (e) {}
+  if (inp) inp.value = syncKey;
+  updateSyncUiVisibility();
+  syncPullFromCloud(true);
+}
+
+function clearAndroidSyncKey() {
+  if (!confirm("クラウド同期の合言葉を消去しますか？（端末内の曲は残ります）")) return;
+  syncKey = "";
+  try { localStorage.removeItem(SYNC_KEY_STORAGE); } catch (e) {}
+  const inp = document.getElementById("androidSyncKeyInput");
+  if (inp) inp.value = "";
+  updateSyncUiVisibility();
+}
+
 function initSyncKey() {
   try {
     const m = (location.hash || "").match(/(?:^|[#&])k=([^&]+)/);
@@ -571,11 +632,7 @@ function initSyncKey() {
   } catch (e) {
     syncKey = "";
   }
-  const btn = document.getElementById("syncNowBtn");
-  if (btn) btn.style.display = syncKey ? "" : "none";
-  const badge = document.getElementById("syncBadge");
-  if (badge) badge.style.display = syncKey ? "" : "none";
-  setSyncBadge(syncKey ? "☁ 同期待機" : "", false);
+  updateSyncUiVisibility();
 }
 
 function buildStateObject() {
@@ -1054,6 +1111,19 @@ function onKeepAliveToggle() {
 }
 
 function startMediaSessionKeepAlive() {
+  if (isAndroidApp()) {
+    try {
+      const song = getCurrentSong();
+      const g = getPhraseGroup(song, currentIdx);
+      window.AndroidBridge.setPlaybackState(
+        true,
+        g ? g.enDisplay : "耳だけ音楽シャドーイング",
+        g ? g.ja : "",
+        song ? song.title : "耳だけ音楽シャドーイング"
+      );
+    } catch (e) {}
+    return;
+  }
   initMediaSession();
   if (!isKeepAliveEnabled()) {
     stopMediaSessionKeepAlive();
@@ -1073,25 +1143,53 @@ function startMediaSessionKeepAlive() {
 }
 
 function stopMediaSessionKeepAlive() {
+  if (isAndroidApp()) {
+    try {
+      window.AndroidBridge.setPlaybackState(false, "", "", "");
+    } catch (e) {}
+    return;
+  }
   if (silentAudioEl) {
     try { silentAudioEl.pause(); } catch (e) {}
   }
 }
 
 function updateMediaSession(enText, jaText, songTitle) {
+  const title = (enText || "耳だけ音楽シャドーイング").replace(/\n+/g, " / ");
+  const artist = (jaText || "").replace(/\n+/g, " / ");
+  const album = songTitle || "耳だけ音楽シャドーイング";
+  if (isAndroidApp()) {
+    try {
+      window.AndroidBridge.updateMetadata(title, artist, album, Boolean(isPlaying));
+    } catch (e) {}
+    return;
+  }
   if (!("mediaSession" in navigator)) return;
   initMediaSession();
   try {
     if (typeof MediaMetadata === "function") {
       navigator.mediaSession.metadata = new MediaMetadata({
-        title: (enText || "耳だけ音楽シャドーイング").replace(/\n+/g, " / "),
-        artist: (jaText || "").replace(/\n+/g, " / "),
-        album: songTitle || "耳だけ音楽シャドーイング"
+        title: title,
+        artist: artist,
+        album: album
       });
     }
     navigator.mediaSession.playbackState = isPlaying ? "playing" : "paused";
   } catch (e) {}
 }
+
+// Androidアプリ（Pixel Watch / ロック画面）からのメディア操作コールバック
+window.__onAndroidMediaAction = function(action) {
+  if (action === "play") {
+    if (!isPlaying) startPlayback();
+  } else if (action === "pause" || action === "stop") {
+    if (isPlaying) stopPlayback(true);
+  } else if (action === "next") {
+    nextPhrase();
+  } else if (action === "prev") {
+    prevPhrase();
+  }
+};
 
 async function requestWakeLock() {
   try {
@@ -1244,8 +1342,47 @@ function saveVoicePrefs() {
   localStorage.setItem(VOICE_PREF_KEY, JSON.stringify(prefs));
 }
 
-function populateVoiceSelects() {
+let androidSpeakSeq = 0;
+const pendingAndroidSpeaks = {};
+
+window.__onAndroidVoicesReady = function() {
+  populateVoiceSelects();
+};
+
+window.__onAndroidSpeakDone = function(reqId) {
+  const fn = pendingAndroidSpeaks[reqId];
+  if (fn) {
+    delete pendingAndroidSpeaks[reqId];
+    fn();
+  }
+};
+
+function clearPendingAndroidSpeaks() {
+  Object.keys(pendingAndroidSpeaks).forEach(k => {
+    const fn = pendingAndroidSpeaks[k];
+    delete pendingAndroidSpeaks[k];
+    try { fn(); } catch (e) {}
+  });
+}
+
+function loadAvailableVoices() {
+  if (isAndroidApp()) {
+    try {
+      const raw = window.AndroidBridge.getVoicesJson();
+      const parsed = JSON.parse(raw || "[]");
+      if (Array.isArray(parsed)) {
+        availableVoices = parsed;
+        return availableVoices;
+      }
+    } catch (e) {}
+    return availableVoices;
+  }
   availableVoices = window.speechSynthesis ? window.speechSynthesis.getVoices() : [];
+  return availableVoices;
+}
+
+function populateVoiceSelects() {
+  loadAvailableVoices();
   const prefs = loadVoicePrefs();
   const fill = (id, prefix, savedName) => {
     const sel = document.getElementById(id);
@@ -1274,8 +1411,8 @@ function populateVoiceSelects() {
 }
 
 function pickVoice(lang) {
-  if (!availableVoices.length && window.speechSynthesis) {
-    availableVoices = window.speechSynthesis.getVoices();
+  if (!availableVoices.length) {
+    loadAvailableVoices();
   }
   const prefix = (lang || "").toLowerCase().startsWith("ja") ? "ja" : "en";
   const prefs = loadVoicePrefs();
@@ -1295,9 +1432,28 @@ if (typeof window !== "undefined" && window.speechSynthesis) {
 function speak(text, lang, rate, token, pitch) {
   return new Promise(resolve => {
     if (!text || token !== runToken) return resolve();
+    const pitchVal = (typeof pitch === "number" && isFinite(pitch)) ? pitch : 1.0;
+    const v = pickVoice(lang);
+    if (isAndroidApp()) {
+      const reqId = "sp_" + (++androidSpeakSeq);
+      pendingAndroidSpeaks[reqId] = resolve;
+      try {
+        window.AndroidBridge.speak(
+          String(text),
+          String((v && v.lang) ? v.lang : lang),
+          Number(rate) || 1.0,
+          Number(pitchVal) || 1.0,
+          v ? String(v.name || "") : "",
+          reqId
+        );
+      } catch (e) {
+        delete pendingAndroidSpeaks[reqId];
+        resolve();
+      }
+      return;
+    }
     window.speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
-    const v = pickVoice(lang);
     if (v) {
       u.voice = v;
       u.lang = v.lang || lang;
@@ -1305,7 +1461,7 @@ function speak(text, lang, rate, token, pitch) {
       u.lang = lang;
     }
     u.rate = rate;
-    u.pitch = (typeof pitch === "number" && isFinite(pitch)) ? pitch : 1.0;
+    u.pitch = pitchVal;
     u.onend = () => resolve();
     u.onerror = () => resolve();
     window.speechSynthesis.speak(u);
@@ -1666,7 +1822,12 @@ function startPlayback() {
 function stopPlayback(updateUi) {
   isPlaying = false;
   runToken++;
-  window.speechSynthesis.cancel();
+  if (isAndroidApp()) {
+    try { window.AndroidBridge.stopSpeak(); } catch (e) {}
+    clearPendingAndroidSpeaks();
+  } else if (window.speechSynthesis) {
+    window.speechSynthesis.cancel();
+  }
   stopMediaSessionKeepAlive();
   try { if (ytPlayer && ytPlayer.pauseVideo) ytPlayer.pauseVideo(); } catch (e) {}
   const aud = document.getElementById("localAudio");
