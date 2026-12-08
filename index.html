@@ -329,6 +329,7 @@
           <label class="check"><input type="checkbox" id="optNote" checked onchange="saveAppState()"> 単語・発音ポイント</label>
           <label class="check"><input type="checkbox" id="optSlowEn" checked onchange="saveAppState()"> 英語2回シャドーイング</label>
           <label class="check"><input type="checkbox" id="optLoopAll" checked onchange="saveAppState()"> 終わったら自動でループ</label>
+          <label class="check"><input type="checkbox" id="optKeepAlive" checked onchange="onKeepAliveToggle()"> ウォッチ・ロック画面操作を維持</label>
         </div>
         <div class="row" style="margin-bottom:8px;">
           <span class="hint">真似する間（秒）:</span>
@@ -345,15 +346,37 @@
           </select>
         </div>
         <div class="row" style="margin-bottom:6px;">
-          <span class="hint" style="min-width:74px;">日本語の声:</span>
+          <span class="hint" style="min-width:86px;">日本語タイプ:</span>
+          <select id="jaVoicePreset" onchange="onJaPresetChange()" style="flex:1;">
+            <option value="standard" selected>標準（バランス）</option>
+            <option value="calm_low">落ち着き・低め（男性風）</option>
+            <option value="bright_high">明るめ・高め（女性風）</option>
+            <option value="radio_warm">ゆったり・ラジオ風（聞き流し）</option>
+            <option value="crisp_fast">ハキハキ・テンポ重視（復習）</option>
+            <option value="custom">カスタム（下のスライダーで調整）</option>
+          </select>
+          <button class="small-btn" onclick="speakJaTest()" style="padding:8px 10px;">▶ 試聴</button>
+        </div>
+        <div class="row" style="margin-bottom:6px;">
+          <span class="hint" style="min-width:86px;">日本語の速さ:</span>
+          <input type="range" id="jaRate" min="0.7" max="1.5" step="0.05" value="1.05" oninput="onJaToneSliderChange()" style="flex:1;">
+          <span class="hint" id="jaRateVal" style="min-width:44px; text-align:right;">1.05倍</span>
+        </div>
+        <div class="row" style="margin-bottom:8px;">
+          <span class="hint" style="min-width:86px;">日本語の高さ:</span>
+          <input type="range" id="jaPitch" min="0.6" max="1.4" step="0.05" value="1.0" oninput="onJaToneSliderChange()" style="flex:1;">
+          <span class="hint" id="jaPitchVal" style="min-width:44px; text-align:right;">1.00</span>
+        </div>
+        <div class="row" style="margin-bottom:6px;">
+          <span class="hint" style="min-width:86px;">日本語の声:</span>
           <select id="voiceJaSelect" onchange="saveVoicePrefs()" style="flex:1;"></select>
         </div>
         <div class="row" style="margin-bottom:0;">
-          <span class="hint" style="min-width:74px;">英語の声:</span>
+          <span class="hint" style="min-width:86px;">英語の声:</span>
           <select id="voiceEnSelect" onchange="saveVoicePrefs()" style="flex:1;"></select>
         </div>
         <p class="hint" style="margin:6px 0 0 0;">
-          ※自動で自然な声（Natural / Google / Enhanced等）を優先します。iPhoneは「設定 → アクセシビリティ → 読み上げコンテンツ → 声」で「拡張品質」を入れるとさらに人間らしくなります。
+          ※「日本語タイプ」と速さ・高さスライダーで解説の雰囲気を変えられます。Androidは「設定 → システム → 言語 → 音声出力 → 歯車 → 音声データをインストール → 日本語」、iPhoneは「設定 → アクセシビリティ → 読み上げコンテンツ → 声」で別の声（男性・女性・拡張品質）を追加できます。
         </p>
       </div>
     </details>
@@ -570,7 +593,11 @@ function buildStateObject() {
     optMeaning: getChk("optMeaning", true),
     optNote: getChk("optNote", true),
     optSlowEn: getChk("optSlowEn", true),
-    optLoopAll: getChk("optLoopAll", true)
+    optLoopAll: getChk("optLoopAll", true),
+    optKeepAlive: getChk("optKeepAlive", true),
+    jaVoicePreset: getVal("jaVoicePreset", "standard"),
+    jaRate: getVal("jaRate", "1.05"),
+    jaPitch: getVal("jaPitch", "1.0")
   };
 }
 
@@ -597,6 +624,11 @@ function applyStateObject(st) {
   setChk("optNote", st.optNote);
   setChk("optSlowEn", st.optSlowEn);
   setChk("optLoopAll", st.optLoopAll);
+  setChk("optKeepAlive", st.optKeepAlive);
+  setVal("jaVoicePreset", st.jaVoicePreset);
+  setVal("jaRate", st.jaRate);
+  setVal("jaPitch", st.jaPitch);
+  updateJaToneLabels();
 }
 
 function scheduleCloudPush() {
@@ -962,30 +994,32 @@ let silentAudioEl = null;
 let mediaSessionInitialized = false;
 
 function createSilentWavUrl() {
-  // ChromeのMedia Session発動条件（5秒以上・完全無音でないこと）を満たす10秒の極微弱WAVを生成
-  const sampleRate = 8000;
+  // ChromeのMedia Session発動条件（5秒以上・完全無音でないこと）を満たしつつ、
+  // 可聴ノイズ（ジジジ音）を一切出さない16bit PCM・5Hz（可聴域20Hz未満）極微弱サイン波（約-84dB）を生成
+  const sampleRate = 22050;
   const durationSec = 10;
   const numSamples = sampleRate * durationSec;
-  const buf = new ArrayBuffer(44 + numSamples);
+  const dataBytes = numSamples * 2; // 16bit mono
+  const buf = new ArrayBuffer(44 + dataBytes);
   const view = new DataView(buf);
   const writeStr = (off, s) => { for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); };
   writeStr(0, "RIFF");
-  view.setUint32(4, 36 + numSamples, true);
+  view.setUint32(4, 36 + dataBytes, true);
   writeStr(8, "WAVE");
   writeStr(12, "fmt ");
   view.setUint32(16, 16, true);
-  view.setUint16(20, 1, true);
-  view.setUint16(22, 1, true);
+  view.setUint16(20, 1, true); // PCM
+  view.setUint16(22, 1, true); // mono
   view.setUint32(24, sampleRate, true);
-  view.setUint32(28, sampleRate, true);
-  view.setUint16(32, 1, true);
-  view.setUint16(34, 8, true);
+  view.setUint32(28, sampleRate * 2, true); // byteRate
+  view.setUint16(32, 2, true); // blockAlign
+  view.setUint16(34, 16, true); // 16bit
   writeStr(36, "data");
-  view.setUint32(40, numSamples, true);
-  const data = new Uint8Array(buf, 44);
+  view.setUint32(40, dataBytes, true);
+  const freq = 5; // 5Hz（人間の可聴域20Hz未満・高調波なしのサイン波）
   for (let i = 0; i < numSamples; i++) {
-    // 振幅±1（約-48dB・耳にはほぼ無音）でChromeの無音除外を回避
-    data[i] = (i % 40 === 0) ? 129 : 128;
+    const sample = Math.round(Math.sin((2 * Math.PI * freq * i) / sampleRate) * 2);
+    view.setInt16(44 + i * 2, sample, true);
   }
   return URL.createObjectURL(new Blob([buf], { type: "audio/wav" }));
 }
@@ -1003,15 +1037,35 @@ function initMediaSession() {
   safeSet("nexttrack", () => { nextPhrase(); });
 }
 
+function isKeepAliveEnabled() {
+  const el = document.getElementById("optKeepAlive");
+  return el ? el.checked : true;
+}
+
+function onKeepAliveToggle() {
+  saveAppState();
+  if (isPlaying && currentStage === 1) {
+    if (isKeepAliveEnabled()) {
+      startMediaSessionKeepAlive();
+    } else {
+      stopMediaSessionKeepAlive();
+    }
+  }
+}
+
 function startMediaSessionKeepAlive() {
   initMediaSession();
+  if (!isKeepAliveEnabled()) {
+    stopMediaSessionKeepAlive();
+    return;
+  }
   if (!silentAudioEl) {
     silentAudioEl = document.createElement("audio");
     silentAudioEl.id = "mediaSessionKeepAlive";
     silentAudioEl.src = createSilentWavUrl();
     silentAudioEl.loop = true;
     silentAudioEl.playsInline = true;
-    silentAudioEl.volume = 1.0;
+    silentAudioEl.volume = 0.5;
     silentAudioEl.style.display = "none";
     document.body.appendChild(silentAudioEl);
   }
@@ -1063,7 +1117,82 @@ function releaseWakeLock() {
 const VOICE_PREF_KEY = "music_shadowing_voice_v1";
 let availableVoices = [];
 
-function scoreVoice(v, isJa) {
+const JA_VOICE_PRESETS = {
+  standard:    { rate: 1.05, pitch: 1.00, gender: "any" },
+  calm_low:    { rate: 0.98, pitch: 0.82, gender: "male" },
+  bright_high: { rate: 1.08, pitch: 1.15, gender: "female" },
+  radio_warm:  { rate: 0.90, pitch: 0.90, gender: "any" },
+  crisp_fast:  { rate: 1.22, pitch: 1.04, gender: "any" }
+};
+
+function updateJaToneLabels() {
+  const rEl = document.getElementById("jaRate");
+  const pEl = document.getElementById("jaPitch");
+  const rVal = document.getElementById("jaRateVal");
+  const pVal = document.getElementById("jaPitchVal");
+  if (rEl && rVal) rVal.textContent = `${Number(rEl.value || 1.05).toFixed(2)}倍`;
+  if (pEl && pVal) pVal.textContent = Number(pEl.value || 1.0).toFixed(2);
+}
+
+function onJaPresetChange() {
+  const sel = document.getElementById("jaVoicePreset");
+  const key = sel ? sel.value : "standard";
+  const preset = JA_VOICE_PRESETS[key];
+  if (preset) {
+    const rEl = document.getElementById("jaRate");
+    const pEl = document.getElementById("jaPitch");
+    if (rEl) rEl.value = String(preset.rate);
+    if (pEl) pEl.value = String(preset.pitch);
+  }
+  updateJaToneLabels();
+  populateVoiceSelects();
+  saveAppState();
+}
+
+function onJaToneSliderChange() {
+  const sel = document.getElementById("jaVoicePreset");
+  if (sel) sel.value = "custom";
+  updateJaToneLabels();
+  saveAppState();
+}
+
+function getJaSpeechParams() {
+  const rEl = document.getElementById("jaRate");
+  const pEl = document.getElementById("jaPitch");
+  const rate = Math.min(1.5, Math.max(0.7, parseFloat(rEl ? rEl.value : "1.05") || 1.05));
+  const pitch = Math.min(1.4, Math.max(0.6, parseFloat(pEl ? pEl.value : "1.0") || 1.0));
+  return { rate, pitch };
+}
+
+function getJaGenderPref() {
+  const sel = document.getElementById("jaVoicePreset");
+  const key = sel ? sel.value : "standard";
+  const preset = JA_VOICE_PRESETS[key];
+  return preset ? preset.gender : "any";
+}
+
+function guessJaVoiceHint(name) {
+  const n = String(name || "");
+  if (/(keita|hattori|ichiro|jad|htm|male)/i.test(n)) return "男性風";
+  if (/(nanami|kyoko|o-ren|haruka|ayumi|sayaka|jab|jac|female)/i.test(n)) return "女性風";
+  return "";
+}
+
+function formatVoiceLabel(v, isJa) {
+  const tags = [];
+  const lower = (v.name || "").toLowerCase();
+  if (lower.includes("natural") || lower.includes("neural") || lower.includes("enhanced") || lower.includes("premium")) {
+    tags.push("高品質");
+  }
+  if (isJa) {
+    const g = guessJaVoiceHint(v.name);
+    if (g) tags.push(g);
+  }
+  const suffix = tags.length ? ` [${tags.join("・")}]` : "";
+  return `${v.name}${suffix} (${v.lang})`;
+}
+
+function scoreVoice(v, isJa, genderPref) {
   const name = (v.name || "");
   const lower = name.toLowerCase();
   let s = 0;
@@ -1074,6 +1203,11 @@ function scoreVoice(v, isJa) {
   if (isJa) {
     if (/(nanami|keita|o-ren|kyoko|hattori)/i.test(name)) s += 25;
     if (/(haruka|ichiro|ayumi|sayaka)/i.test(name)) s -= 40;
+    if (genderPref === "male") {
+      if (/(keita|hattori|ichiro|jad|htm|male)/i.test(name)) s += 130;
+    } else if (genderPref === "female") {
+      if (/(nanami|kyoko|o-ren|haruka|ayumi|sayaka|jab|jac|female)/i.test(name)) s += 130;
+    }
   } else {
     const lang = (v.lang || "").toLowerCase();
     if (lang === "en-us" || lang === "en_us") s += 120;
@@ -1087,8 +1221,9 @@ function scoreVoice(v, isJa) {
 
 function getVoicesFor(prefix) {
   const isJa = prefix === "ja";
+  const genderPref = isJa ? getJaGenderPref() : "any";
   const list = availableVoices.filter(v => (v.lang || "").toLowerCase().startsWith(prefix));
-  return list.sort((a, b) => scoreVoice(b, isJa) - scoreVoice(a, isJa));
+  return list.sort((a, b) => scoreVoice(b, isJa, genderPref) - scoreVoice(a, isJa, genderPref));
 }
 
 function loadVoicePrefs() {
@@ -1115,6 +1250,7 @@ function populateVoiceSelects() {
   const fill = (id, prefix, savedName) => {
     const sel = document.getElementById(id);
     if (!sel) return;
+    const isJa = prefix === "ja";
     const list = getVoicesFor(prefix);
     sel.innerHTML = "";
     const autoOpt = document.createElement("option");
@@ -1124,7 +1260,7 @@ function populateVoiceSelects() {
     list.forEach(v => {
       const opt = document.createElement("option");
       opt.value = v.name;
-      opt.textContent = `${v.name} (${v.lang})`;
+      opt.textContent = formatVoiceLabel(v, isJa);
       sel.appendChild(opt);
     });
     if (savedName && list.some(v => v.name === savedName)) {
@@ -1156,7 +1292,7 @@ if (typeof window !== "undefined" && window.speechSynthesis) {
   window.speechSynthesis.onvoiceschanged = populateVoiceSelects;
 }
 
-function speak(text, lang, rate, token) {
+function speak(text, lang, rate, token, pitch) {
   return new Promise(resolve => {
     if (!text || token !== runToken) return resolve();
     window.speechSynthesis.cancel();
@@ -1169,7 +1305,7 @@ function speak(text, lang, rate, token) {
       u.lang = lang;
     }
     u.rate = rate;
-    u.pitch = 1.0;
+    u.pitch = (typeof pitch === "number" && isFinite(pitch)) ? pitch : 1.0;
     u.onend = () => resolve();
     u.onerror = () => resolve();
     window.speechSynthesis.speak(u);
@@ -1259,16 +1395,18 @@ async function runLoop(token) {
     const pauseMs = Math.max(1000, parseFloat(document.getElementById("pauseSec").value || "3.5") * 1000);
     const enRate = parseFloat(document.getElementById("enRate").value || "0.6");
 
+    const jaParams = getJaSpeechParams();
+
     // ステージ1: 曲は流さず「意味 → 解説・発音ポイント → 2回シャドーイング」に集中
     if (document.getElementById("optMeaning").checked && g.ja && token === runToken) {
       updateDisplay(`S1 ${g.label} ① 意味を聞く`);
-      await speak(`${g.ja}`, "ja-JP", 1.05, token);
+      await speak(`${g.ja}`, "ja-JP", jaParams.rate, token, jaParams.pitch);
       await sleep(450, token);
     }
 
     if (document.getElementById("optNote").checked && g.note && token === runToken) {
       updateDisplay(`S1 ${g.label} ② 発音・音のつながり`);
-      await speak(g.note, "ja-JP", 1.05, token);
+      await speak(g.note, "ja-JP", jaParams.rate, token, jaParams.pitch);
       await sleep(450, token);
     }
 
@@ -1296,7 +1434,7 @@ async function runLoop(token) {
       if (document.getElementById("optLoopAll").checked) {
         currentIdx = 0;
         saveAppState();
-        await speak("1周完了しました。もう1周いきます。", "ja-JP", 1.05, token);
+        await speak("1周完了しました。もう1周いきます。", "ja-JP", jaParams.rate, token, jaParams.pitch);
         await sleep(600, token);
       } else {
         currentIdx = 0;
@@ -1583,10 +1721,17 @@ function nextPhrase() {
   }
 }
 
+async function speakJaTest() {
+  const token = runToken;
+  const jaParams = getJaSpeechParams();
+  await speak("日本語の解説テストです。音のつながりや意味が聞き取りやすい声になっていますか。", "ja-JP", jaParams.rate, token, jaParams.pitch);
+}
+
 async function speakTest() {
   const token = runToken;
-  await speak("音声ガイドのテストです。自然な声で聞こえていますか。", "ja-JP", 1.0, token);
-  await speak("Amazing grace. Let's practice together.", "en-US", 0.9, token);
+  const jaParams = getJaSpeechParams();
+  await speak("音声ガイドのテストです。自然な声で聞こえていますか。", "ja-JP", jaParams.rate, token, jaParams.pitch);
+  await speak("Amazing grace. Let's practice together.", "en-US", 0.9, token, 1.0);
 }
 
 // 編集機能
@@ -1786,6 +1931,7 @@ function exportCurrentJson() {
 initSyncKey();
 loadSongs();
 loadAppState();
+updateJaToneLabels();
 populateVoiceSelects();
 renderSongSelect();
 setStage(currentStage, true);
