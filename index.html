@@ -239,7 +239,10 @@
 
 <header>
   <h1>耳だけ音楽シャドーイング</h1>
-  <span id="wakeBadge" class="wake-badge">画面ロック防止: OFF</span>
+  <div style="display:flex; gap:6px; align-items:center;">
+    <span id="syncBadge" class="wake-badge">☁ オフライン</span>
+    <span id="wakeBadge" class="wake-badge">画面ロック防止: OFF</span>
+  </div>
 </header>
 
 <div class="container">
@@ -260,7 +263,10 @@
       </div>
       <div class="row" style="margin-bottom:0; justify-content:space-between;">
         <span class="hint" id="stageStats" style="color:var(--accent2); font-weight:bold;">進捗: S1 0回 / S2 0回 / S3 0回</span>
-        <button class="small-btn" onclick="deleteCurrentSong()" style="color:var(--danger); padding:4px 10px; font-size:12px;">この曲を削除</button>
+        <div style="display:flex; gap:6px;">
+          <button class="small-btn" id="syncNowBtn" onclick="syncPullFromCloud(true)" style="padding:4px 10px; font-size:12px;">🔄 同期</button>
+          <button class="small-btn" onclick="deleteCurrentSong()" style="color:var(--danger); padding:4px 10px; font-size:12px;">この曲を削除</button>
+        </div>
       </div>
     </div>
 
@@ -583,51 +589,159 @@ function bumpStageCount(stage) {
 }
 
 const STATE_KEY = "music_shadowing_state_v1";
+const SYNC_KEY_STORAGE = "music_shadowing_sync_key_v1";
+const SYNC_API_URL = "https://script.google.com/macros/s/AKfycbx9u_GxB9HxQ0259Qhs6mqOYPnVYEKQWLPXtAfgIu2Wqolt10S0aEVRXk8mTAvdGFRwjw/exec";
 let savedPositions = {};
+let syncKey = "";
+let syncTimer = null;
+
+function setSyncBadge(text, isOn) {
+  const b = document.getElementById("syncBadge");
+  if (!b) return;
+  b.textContent = text;
+  b.classList.toggle("on", Boolean(isOn));
+}
+
+function initSyncKey() {
+  try {
+    const m = (location.hash || "").match(/(?:^|[#&])k=([^&]+)/);
+    if (m && m[1]) {
+      syncKey = decodeURIComponent(m[1]).trim();
+      localStorage.setItem(SYNC_KEY_STORAGE, syncKey);
+    } else {
+      syncKey = (localStorage.getItem(SYNC_KEY_STORAGE) || "").trim();
+    }
+  } catch (e) {
+    syncKey = "";
+  }
+  const btn = document.getElementById("syncNowBtn");
+  if (btn) btn.style.display = syncKey ? "" : "none";
+  setSyncBadge(syncKey ? "☁ 同期待機" : "☁ オフライン", false);
+}
+
+function buildStateObject() {
+  if (currentSongId) savedPositions[currentSongId] = currentIdx;
+  const getVal = (id, def) => { const el = document.getElementById(id); return el ? el.value : def; };
+  const getChk = (id, def) => { const el = document.getElementById(id); return el ? el.checked : def; };
+  return {
+    lastSongId: currentSongId,
+    lastStage: currentStage,
+    positions: savedPositions,
+    chunkSize: getVal("chunkSize", "2"),
+    enRate: getVal("enRate", "0.6"),
+    pauseSec: getVal("pauseSec", "3.5"),
+    optMeaning: getChk("optMeaning", true),
+    optNote: getChk("optNote", true),
+    optSlowEn: getChk("optSlowEn", true),
+    optLoopAll: getChk("optLoopAll", true)
+  };
+}
+
+function applyStateObject(st) {
+  if (!st || typeof st !== "object") return;
+  savedPositions = (st.positions && typeof st.positions === "object") ? st.positions : {};
+  if (st.lastSongId && songs.some(s => s.id === st.lastSongId)) {
+    currentSongId = st.lastSongId;
+  } else if (songs.length > 0 && !songs.some(s => s.id === currentSongId)) {
+    currentSongId = songs[0].id;
+  }
+  const song = getCurrentSong();
+  const pos = Number(savedPositions[currentSongId] || 0);
+  currentIdx = (song && pos >= 0 && pos < song.phrases.length) ? pos : 0;
+  if (st.lastStage === 1 || st.lastStage === 2 || st.lastStage === 3) {
+    currentStage = st.lastStage;
+  }
+  const setVal = (id, val) => { const el = document.getElementById(id); if (el && val !== undefined && val !== null) el.value = String(val); };
+  const setChk = (id, val) => { const el = document.getElementById(id); if (el && typeof val === "boolean") el.checked = val; };
+  setVal("chunkSize", st.chunkSize);
+  setVal("enRate", st.enRate);
+  setVal("pauseSec", st.pauseSec);
+  setChk("optMeaning", st.optMeaning);
+  setChk("optNote", st.optNote);
+  setChk("optSlowEn", st.optSlowEn);
+  setChk("optLoopAll", st.optLoopAll);
+}
+
+function scheduleCloudPush() {
+  if (!syncKey) return;
+  if (syncTimer) clearTimeout(syncTimer);
+  setSyncBadge("☁ 保存待ち...", false);
+  syncTimer = setTimeout(() => { syncPushToCloud(); }, 800);
+}
+
+async function syncPushToCloud() {
+  if (!syncKey) return;
+  setSyncBadge("☁ 保存中...", false);
+  try {
+    const res = await fetch(SYNC_API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({
+        k: syncKey,
+        action: "save",
+        songs: songs,
+        state: buildStateObject()
+      })
+    });
+    const data = await res.json();
+    if (data && data.status === "ok") {
+      setSyncBadge("☁ 同期済み", true);
+    } else {
+      setSyncBadge("☁ 同期エラー", false);
+    }
+  } catch (e) {
+    setSyncBadge("☁ 通信失敗", false);
+  }
+}
+
+async function syncPullFromCloud(manual) {
+  if (!syncKey) return;
+  setSyncBadge("☁ 読込中...", false);
+  try {
+    const res = await fetch(`${SYNC_API_URL}?k=${encodeURIComponent(syncKey)}&_t=${Date.now()}`);
+    const data = await res.json();
+    if (!data || data.status !== "ok") {
+      setSyncBadge("☁ 合言葉エラー", false);
+      if (manual) alert("同期に失敗しました（合言葉を確認してください）。");
+      return;
+    }
+    if (Array.isArray(data.songs) && data.songs.length > 0) {
+      songs = data.songs;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(songs));
+      if (data.state && typeof data.state === "object") {
+        applyStateObject(data.state);
+        localStorage.setItem(STATE_KEY, JSON.stringify(data.state));
+      } else {
+        if (!songs.some(s => s.id === currentSongId)) currentSongId = songs[0].id;
+      }
+      renderSongSelect();
+      setStage(currentStage, true);
+      renderStageStats();
+      renderPhraseList();
+      setupMediaForCurrentSong();
+      fillEditFields();
+      updateDisplay(currentIdx > 0 ? `続きから再開できます (#${currentIdx + 1}〜)` : "待機中");
+      updatePlayButtonLabel();
+    }
+    setSyncBadge("☁ 同期済み", true);
+  } catch (e) {
+    setSyncBadge("☁ 通信失敗", false);
+    if (manual) alert("クラウド同期の通信に失敗しました。");
+  }
+}
 
 function loadAppState() {
   try {
     const st = JSON.parse(localStorage.getItem(STATE_KEY) || "{}");
-    savedPositions = (st.positions && typeof st.positions === "object") ? st.positions : {};
-    if (st.lastSongId && songs.some(s => s.id === st.lastSongId)) {
-      currentSongId = st.lastSongId;
-    }
-    const song = getCurrentSong();
-    const pos = Number(savedPositions[currentSongId] || 0);
-    currentIdx = (song && pos >= 0 && pos < song.phrases.length) ? pos : 0;
-    if (st.lastStage === 1 || st.lastStage === 2 || st.lastStage === 3) {
-      currentStage = st.lastStage;
-    }
-    const setVal = (id, val) => { const el = document.getElementById(id); if (el && val !== undefined && val !== null) el.value = String(val); };
-    const setChk = (id, val) => { const el = document.getElementById(id); if (el && typeof val === "boolean") el.checked = val; };
-    setVal("chunkSize", st.chunkSize);
-    setVal("enRate", st.enRate);
-    setVal("pauseSec", st.pauseSec);
-    setChk("optMeaning", st.optMeaning);
-    setChk("optNote", st.optNote);
-    setChk("optSlowEn", st.optSlowEn);
-    setChk("optLoopAll", st.optLoopAll);
+    applyStateObject(st);
   } catch (e) {}
 }
 
-function saveAppState() {
+function saveAppState(skipCloud) {
   try {
-    if (currentSongId) savedPositions[currentSongId] = currentIdx;
-    const getVal = (id, def) => { const el = document.getElementById(id); return el ? el.value : def; };
-    const getChk = (id, def) => { const el = document.getElementById(id); return el ? el.checked : def; };
-    const st = {
-      lastSongId: currentSongId,
-      lastStage: currentStage,
-      positions: savedPositions,
-      chunkSize: getVal("chunkSize", "2"),
-      enRate: getVal("enRate", "0.6"),
-      pauseSec: getVal("pauseSec", "3.5"),
-      optMeaning: getChk("optMeaning", true),
-      optNote: getChk("optNote", true),
-      optSlowEn: getChk("optSlowEn", true),
-      optLoopAll: getChk("optLoopAll", true)
-    };
+    const st = buildStateObject();
     localStorage.setItem(STATE_KEY, JSON.stringify(st));
+    if (!skipCloud) scheduleCloudPush();
   } catch (e) {}
 }
 
@@ -700,8 +814,9 @@ function loadSongs() {
   currentSongId = songs[0].id;
 }
 
-function saveSongs() {
+function saveSongs(skipCloud) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(songs));
+  if (!skipCloud) scheduleCloudPush();
 }
 
 function getCurrentSong() {
@@ -1490,6 +1605,7 @@ function exportCurrentJson() {
 }
 
 // 初期化
+initSyncKey();
 loadSongs();
 loadAppState();
 populateVoiceSelects();
@@ -1500,6 +1616,9 @@ renderPhraseList();
 setupMediaForCurrentSong();
 updateDisplay(currentIdx > 0 ? `続きから再開できます (#${currentIdx + 1}〜)` : "待機中");
 updatePlayButtonLabel();
+if (syncKey) {
+  syncPullFromCloud(false);
+}
 </script>
 </body>
 </html>
