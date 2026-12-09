@@ -307,6 +307,12 @@
           <button class="tab-btn" id="stage2Btn" onclick="setStage(2)">S2 曲 0.8倍</button>
           <button class="tab-btn" id="stage3Btn" onclick="setStage(3)">S3 曲 原曲</button>
         </div>
+        <div class="row" style="margin-bottom:6px;">
+          <label class="check" style="width:100%; justify-content:flex-start;">
+            <input type="checkbox" id="optAutoAdvanceStage" checked onchange="saveAppState()">
+            S1（フレーズ）→ S2（0.8倍）→ S3（原曲）を自動で順番に進める
+          </label>
+        </div>
         <p class="hint" id="modeHint" style="margin:0;">
           【曲なし・耳だけ】意味 → 解説・発音ポイント → ゆっくり英語で2回シャドーイングを繰り返します。
         </p>
@@ -670,6 +676,7 @@ function buildStateObject() {
     optNote: getChk("optNote", true),
     optSlowEn: getChk("optSlowEn", true),
     optLoopAll: getChk("optLoopAll", true),
+    optAutoAdvanceStage: getChk("optAutoAdvanceStage", true),
     optKeepAlive: getChk("optKeepAlive", true),
     jaVoicePreset: getVal("jaVoicePreset", "standard"),
     jaRate: getVal("jaRate", "1.05"),
@@ -700,6 +707,7 @@ function applyStateObject(st) {
   setChk("optNote", st.optNote);
   setChk("optSlowEn", st.optSlowEn);
   setChk("optLoopAll", st.optLoopAll);
+  setChk("optAutoAdvanceStage", st.optAutoAdvanceStage);
   setChk("optKeepAlive", st.optKeepAlive);
   setVal("jaVoicePreset", st.jaVoicePreset);
   setVal("jaRate", st.jaRate);
@@ -707,8 +715,45 @@ function applyStateObject(st) {
   updateJaToneLabels();
 }
 
-function scheduleCloudPush() {
+let cloudUpdatedAt = 0;
+let songsDirty = false;
+const dirtySongIds = new Set();
+const deletedSongIds = new Set();
+let lastPullAt = 0;
+
+function mergeSongsSafe(remoteSongs, localSongs, dirtyIds, deletedIds) {
+  const remoteList = Array.isArray(remoteSongs) ? remoteSongs : [];
+  const localList = Array.isArray(localSongs) ? localSongs : [];
+  const localMap = new Map(localList.map(s => [s.id, s]));
+  const result = [];
+  const seen = new Set();
+
+  // 1. クラウド側の曲を基準に残す（他端末で追加・更新された曲を消さない）
+  for (const rs of remoteList) {
+    if (!rs || !rs.id) continue;
+    if (deletedIds && deletedIds.has(rs.id)) continue;
+    if (dirtyIds && dirtyIds.has(rs.id) && localMap.has(rs.id)) {
+      result.push(localMap.get(rs.id));
+    } else {
+      result.push(rs);
+    }
+    seen.add(rs.id);
+  }
+  // 2. ローカルで新しく追加された曲（または変更済みでクラウドにまだ無い曲）を追加
+  for (const ls of localList) {
+    if (!ls || !ls.id || seen.has(ls.id)) continue;
+    if (deletedIds && deletedIds.has(ls.id)) continue;
+    if (!dirtyIds || dirtyIds.size === 0 || dirtyIds.has(ls.id)) {
+      result.push(ls);
+      seen.add(ls.id);
+    }
+  }
+  return result.length > 0 ? result : localList;
+}
+
+function scheduleCloudPush(includeSongs) {
   if (!syncKey) return;
+  if (includeSongs) songsDirty = true;
   if (syncTimer) clearTimeout(syncTimer);
   setSyncBadge("☁ 保存待ち...", false);
   syncTimer = setTimeout(() => { syncPushToCloud(); }, 800);
@@ -716,20 +761,45 @@ function scheduleCloudPush() {
 
 async function syncPushToCloud() {
   if (!syncKey) return;
+  const sendSongs = songsDirty;
   setSyncBadge("☁ 保存中...", false);
   try {
+    let payloadSongs = undefined;
+    if (sendSongs) {
+      // 他端末で新曲追加・編集されていないか最新クラウドと安全マージしてから保存
+      try {
+        const curRes = await fetch(`${SYNC_API_URL}?k=${encodeURIComponent(syncKey)}&_t=${Date.now()}`);
+        const curData = await curRes.json();
+        if (curData && curData.status === "ok" && Array.isArray(curData.songs) && curData.songs.length > 0) {
+          if ((curData.updatedAt || 0) > cloudUpdatedAt) {
+            songs = mergeSongsSafe(curData.songs, songs, dirtySongIds, deletedSongIds);
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(songs));
+            renderSongSelect();
+            renderPhraseList();
+          }
+        }
+      } catch (e) {}
+      payloadSongs = songs;
+    }
+    const bodyObj = {
+      k: syncKey,
+      action: "save",
+      state: buildStateObject()
+    };
+    if (sendSongs) bodyObj.songs = payloadSongs;
     const res = await fetch(SYNC_API_URL, {
       method: "POST",
       headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify({
-        k: syncKey,
-        action: "save",
-        songs: songs,
-        state: buildStateObject()
-      })
+      body: JSON.stringify(bodyObj)
     });
     const data = await res.json();
     if (data && data.status === "ok") {
+      if (data.updatedAt) cloudUpdatedAt = data.updatedAt;
+      if (sendSongs) {
+        songsDirty = false;
+        dirtySongIds.clear();
+        deletedSongIds.clear();
+      }
       setSyncBadge("☁ 同期済み", true);
     } else {
       setSyncBadge("☁ 同期エラー", false);
@@ -739,9 +809,10 @@ async function syncPushToCloud() {
   }
 }
 
-async function syncPullFromCloud(manual) {
+async function syncPullFromCloud(manual, quietIfPlaying) {
   if (!syncKey) return;
-  setSyncBadge("☁ 読込中...", false);
+  if (!manual && songsDirty) return;
+  if (!quietIfPlaying) setSyncBadge("☁ 読込中...", false);
   try {
     const res = await fetch(`${SYNC_API_URL}?k=${encodeURIComponent(syncKey)}&_t=${Date.now()}`);
     const data = await res.json();
@@ -750,23 +821,37 @@ async function syncPullFromCloud(manual) {
       if (manual) alert("同期に失敗しました（合言葉を確認してください）。");
       return;
     }
+    lastPullAt = Date.now();
+    const remoteUpdated = Number(data.updatedAt || 0);
+    if (!manual && quietIfPlaying && remoteUpdated > 0 && remoteUpdated <= cloudUpdatedAt) {
+      setSyncBadge("☁ 同期済み", true);
+      return;
+    }
+    if (remoteUpdated > 0) cloudUpdatedAt = remoteUpdated;
     if (Array.isArray(data.songs) && data.songs.length > 0) {
       songs = data.songs;
       localStorage.setItem(STORAGE_KEY, JSON.stringify(songs));
-      if (data.state && typeof data.state === "object") {
-        applyStateObject(data.state);
-        localStorage.setItem(STATE_KEY, JSON.stringify(data.state));
+      if (!isPlaying) {
+        if (data.state && typeof data.state === "object") {
+          applyStateObject(data.state);
+          localStorage.setItem(STATE_KEY, JSON.stringify(data.state));
+        } else {
+          if (!songs.some(s => s.id === currentSongId)) currentSongId = songs[0].id;
+        }
+        renderSongSelect();
+        setStage(currentStage, true);
+        renderStageStats();
+        renderPhraseList();
+        setupMediaForCurrentSong();
+        fillEditFields();
+        updateDisplay(currentIdx > 0 ? `続きから再開できます (#${currentIdx + 1}〜)` : "待機中");
+        updatePlayButtonLabel();
       } else {
-        if (!songs.some(s => s.id === currentSongId)) currentSongId = songs[0].id;
+        // 再生中は現在の再生を止めずに曲リストと表示データだけ最新化
+        renderSongSelect();
+        renderStageStats();
+        renderPhraseList();
       }
-      renderSongSelect();
-      setStage(currentStage, true);
-      renderStageStats();
-      renderPhraseList();
-      setupMediaForCurrentSong();
-      fillEditFields();
-      updateDisplay(currentIdx > 0 ? `続きから再開できます (#${currentIdx + 1}〜)` : "待機中");
-      updatePlayButtonLabel();
     }
     setSyncBadge("☁ 同期済み", true);
   } catch (e) {
@@ -774,6 +859,14 @@ async function syncPullFromCloud(manual) {
     if (manual) alert("クラウド同期の通信に失敗しました。");
   }
 }
+
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && syncKey && !songsDirty) {
+    if (Date.now() - lastPullAt > 15000) {
+      syncPullFromCloud(false, true);
+    }
+  }
+});
 
 function loadAppState() {
   try {
@@ -859,9 +952,11 @@ function loadSongs() {
   currentSongId = songs[0].id;
 }
 
-function saveSongs(skipCloud) {
+function saveSongs(skipCloud, changedSongId) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(songs));
-  if (!skipCloud) scheduleCloudPush();
+  const idToMark = changedSongId || currentSongId;
+  if (idToMark) dirtySongIds.add(idToMark);
+  if (!skipCloud) scheduleCloudPush(true);
 }
 
 function getCurrentSong() {
@@ -951,7 +1046,10 @@ function renderPhraseList() {
     div.innerHTML = `
       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
         <div class="meta">#${idx + 1}${timeTxt}</div>
-        <button class="small-btn" onclick="deletePhrase(event, ${idx})" style="color:var(--danger); padding:2px 8px; font-size:11px;">削除</button>
+        <div style="display:flex; gap:6px;">
+          <button class="small-btn" onclick="editPhrase(event, ${idx})" style="padding:2px 8px; font-size:11px;">編集</button>
+          <button class="small-btn" onclick="deletePhrase(event, ${idx})" style="color:var(--danger); padding:2px 8px; font-size:11px;">削除</button>
+        </div>
       </div>
       <div style="font-weight:bold;">${escapeHtml(p.en)}</div>
       <div style="font-size:13px; color:#cbd5e1;">${escapeHtml(p.ja)}</div>
@@ -1556,6 +1654,34 @@ function playMediaSegment(startSec, endSec, rate, token) {
   });
 }
 
+function isAutoAdvanceStageEnabled() {
+  const el = document.getElementById("optAutoAdvanceStage");
+  return el ? el.checked : true;
+}
+
+function switchStageUiOnly(stage) {
+  currentStage = (stage === 2 || stage === 3) ? stage : 1;
+  [1, 2, 3].forEach(n => {
+    const b = document.getElementById(`stage${n}Btn`);
+    if (b) b.classList.toggle("active", currentStage === n);
+  });
+  const hint = document.getElementById("modeHint");
+  if (hint) {
+    if (currentStage === 1) {
+      hint.textContent = "【曲なし・耳だけ】意味 → 解説・発音ポイント → ゆっくり英語で2回シャドーイングを繰り返します。";
+    } else if (currentStage === 2) {
+      hint.textContent = "【ステップ2】曲を0.8倍速で止めずに流しながら、軽く口ずさみます（メイン枠に英語・日本語訳を表示）。";
+    } else {
+      hint.textContent = "【仕上げ】曲を原曲（1.0倍速）で止めずに流しながら、1曲まるごと歌い切ります。";
+    }
+  }
+  saveAppState();
+}
+
+function hasMediaForSong(song) {
+  return Boolean(localAudioUrl || (song && extractYoutubeId(song.youtubeUrl)));
+}
+
 async function runLoop(token) {
   const song = getCurrentSong();
   if (!song || song.phrases.length === 0) {
@@ -1606,13 +1732,23 @@ async function runLoop(token) {
       saveAppState();
     } else {
       bumpStageCount(1);
+      currentIdx = 0;
+      if (isAutoAdvanceStageEnabled() && hasMediaForSong(song)) {
+        switchStageUiOnly(2);
+        updateDisplay("S1完了 → 次は S2 曲 0.8倍へ進みます");
+        await speak("フレーズ1周が完了しました。次は曲の0.8倍速に進みます。", "ja-JP", jaParams.rate, token, jaParams.pitch);
+        await sleep(600, token);
+        if (token === runToken) {
+          if (!isAndroidApp()) stopMediaSessionKeepAlive();
+          runFullSongStage(2, token);
+        }
+        return;
+      }
       if (document.getElementById("optLoopAll").checked) {
-        currentIdx = 0;
         saveAppState();
         await speak("1周完了しました。もう1周いきます。", "ja-JP", jaParams.rate, token, jaParams.pitch);
         await sleep(600, token);
       } else {
-        currentIdx = 0;
         saveAppState();
         stopPlayback(true);
         document.getElementById("stepLabel").textContent = "ステージ1を1周完了しました";
@@ -1794,25 +1930,56 @@ async function runFullSongStage(stage, token) {
     stopPlayback(true);
     return;
   }
-  const hasMedia = Boolean(localAudioUrl || extractYoutubeId(song.youtubeUrl));
-  if (!hasMedia) {
+  if (!hasMediaForSong(song)) {
     document.getElementById("stepLabel").textContent = "音源（YouTube/MP3）がありません";
     stopPlayback(true);
     return;
   }
   const rate = (stage === 2) ? 0.8 : 1.0;
   const label = (stage === 2) ? "S2 曲 0.8倍" : "S3 曲 原曲";
+  const jaParams = getJaSpeechParams();
 
   while (token === runToken) {
     await playFullSongWithSync(rate, label, token);
     if (token !== runToken) break;
     bumpStageCount(stage);
+    currentIdx = 0;
+
+    if (isAutoAdvanceStageEnabled()) {
+      if (stage === 2) {
+        switchStageUiOnly(3);
+        updateDisplay("S2完了 → 次は S3 曲 原曲へ進みます");
+        await speak("0.8倍速が完了しました。次は原曲に進みます。", "ja-JP", jaParams.rate, token, jaParams.pitch);
+        await sleep(600, token);
+        if (token === runToken) {
+          runFullSongStage(3, token);
+        }
+        return;
+      } else if (stage === 3) {
+        if (document.getElementById("optLoopAll").checked) {
+          switchStageUiOnly(1);
+          updateDisplay("1曲コース完了 → S1 フレーズに戻ります");
+          await speak("1曲コースが完了しました。最初のフレーズ練習に戻ります。", "ja-JP", jaParams.rate, token, jaParams.pitch);
+          await sleep(600, token);
+          if (token === runToken) {
+            startMediaSessionKeepAlive();
+            runLoop(token);
+          }
+          return;
+        } else {
+          switchStageUiOnly(1);
+          stopPlayback(true);
+          document.getElementById("stepLabel").textContent = "S1→S2→S3 の1曲コースを完了しました";
+          return;
+        }
+      }
+    }
+
     if (!document.getElementById("optLoopAll").checked) {
       stopPlayback(true);
       document.getElementById("stepLabel").textContent = `${label}を完了しました`;
       break;
     }
-    currentIdx = 0;
     await sleep(1200, token);
   }
 }
@@ -1931,6 +2098,25 @@ function saveSongMeta() {
   alert("曲設定を保存しました。");
 }
 
+function editPhrase(ev, idx) {
+  if (ev) ev.stopPropagation();
+  const song = getCurrentSong();
+  if (!song || !song.phrases[idx]) return;
+  const p = song.phrases[idx];
+  const newEn = prompt(`#${idx + 1} の英語フレーズを編集:`, p.en || "");
+  if (newEn === null) return;
+  const newJa = prompt(`#${idx + 1} の日本語訳を編集:`, p.ja || "");
+  if (newJa === null) return;
+  const newNote = prompt(`#${idx + 1} の解説・発音ポイントを編集:`, p.note || "");
+  if (newNote === null) return;
+  p.en = newEn.trim();
+  p.ja = newJa.trim();
+  p.note = newNote.trim();
+  saveSongs(false, song.id);
+  renderPhraseList();
+  updateDisplay();
+}
+
 function deletePhrase(ev, idx) {
   if (ev) ev.stopPropagation();
   const song = getCurrentSong();
@@ -1940,7 +2126,7 @@ function deletePhrase(ev, idx) {
   if (currentIdx >= song.phrases.length) {
     currentIdx = Math.max(0, song.phrases.length - 1);
   }
-  saveSongs();
+  saveSongs(false, song.id);
   renderSongSelect();
   renderPhraseList();
   updateDisplay();
@@ -1952,10 +2138,13 @@ function deleteCurrentSong() {
     return;
   }
   if (!confirm("この曲セットを削除しますか？")) return;
-  songs = songs.filter(s => s.id !== currentSongId);
+  const deletedId = currentSongId;
+  deletedSongIds.add(deletedId);
+  dirtySongIds.delete(deletedId);
+  songs = songs.filter(s => s.id !== deletedId);
   currentSongId = songs[0].id;
   currentIdx = 0;
-  saveSongs();
+  saveSongs(false, "");
   renderSongSelect();
   renderStageStats();
   renderPhraseList();
