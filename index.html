@@ -298,7 +298,8 @@
         <audio id="localAudio" controls></audio>
       </div>
       <div class="row" style="margin-top:10px; margin-bottom:0;">
-        <button class="small-btn accent" id="openYoutubeAppBtn" onclick="openInYoutubeApp()">▶ YouTube公式アプリで開く</button>
+        <button class="small-btn accent" id="openYoutubeMusicBtn" onclick="openInYoutubeApp('music')">▶ YouTube Musicで開く</button>
+        <button class="small-btn" id="openYoutubeAppBtn" onclick="openInYoutubeApp('youtube')">YouTubeで開く</button>
         <label class="small-btn">
           手持ち音声(MP3等)を読み込む
           <input type="file" id="audioFileInput" accept="audio/*" style="display:none;" onchange="loadLocalAudio(event)">
@@ -1110,7 +1111,7 @@ function selectSong(id) {
   fillEditFields();
 }
 
-function openInYoutubeApp() {
+function openInYoutubeApp(target) {
   const song = getCurrentSong();
   const ytId = song ? extractYoutubeId(song.youtubeUrl) : "";
   if (!ytId) {
@@ -1118,7 +1119,9 @@ function openInYoutubeApp() {
     return;
   }
   if (isPlaying) stopPlayback(true);
-  const url = `https://www.youtube.com/watch?v=${ytId}`;
+  const url = (target === "youtube")
+    ? `https://www.youtube.com/watch?v=${ytId}`
+    : `https://music.youtube.com/watch?v=${ytId}`;
   if (isAndroidApp() && typeof window.AndroidBridge.openExternalUrl === "function") {
     try {
       window.AndroidBridge.openExternalUrl(url);
