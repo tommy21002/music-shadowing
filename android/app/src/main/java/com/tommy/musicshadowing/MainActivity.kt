@@ -10,17 +10,24 @@ import android.os.Build
 import android.os.Bundle
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
+import android.view.ViewGroup
 import android.webkit.JavascriptInterface
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
+import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
+import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.FrameLayout
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.webkit.WebViewAssetLoader
 import org.json.JSONArray
 import org.json.JSONObject
@@ -33,6 +40,12 @@ class MainActivity : AppCompatActivity() {
     @Volatile
     private var ttsReady: Boolean = false
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
+    private var fallbackLoaded: Boolean = false
+
+    companion object {
+        private const val ONLINE_URL = "https://tommy21002.github.io/music-shadowing/"
+        private const val LOCAL_FALLBACK_URL = "https://appassets.androidplatform.net/assets/www/index.html"
+    }
 
     private val fileChooserLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -62,8 +75,34 @@ class MainActivity : AppCompatActivity() {
             settings.mediaPlaybackRequiresUserGesture = false
             settings.allowFileAccess = true
             settings.allowContentAccess = true
+            settings.cacheMode = WebSettings.LOAD_DEFAULT
         }
-        setContentView(webView)
+
+        val root = FrameLayout(this).apply {
+            setBackgroundColor(0xFF0B1120.toInt())
+            addView(
+                webView,
+                FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT
+                )
+            )
+        }
+        setContentView(root)
+
+        // Android 15以降のEdge-to-Edgeで時計・バッテリーや下部バーと被らないよう余白を確保
+        WindowInsetsControllerCompat(window, window.decorView).apply {
+            isAppearanceLightStatusBars = false
+            isAppearanceLightNavigationBars = false
+        }
+        ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
+            val bars = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+            )
+            v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            insets
+        }
+        ViewCompat.requestApplyInsets(root)
 
         val assetLoader = WebViewAssetLoader.Builder()
             .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
@@ -77,6 +116,18 @@ class MainActivity : AppCompatActivity() {
                 request: WebResourceRequest
             ): WebResourceResponse? {
                 return assetLoader.shouldInterceptRequest(request.url)
+            }
+
+            override fun onReceivedError(
+                view: WebView?,
+                request: WebResourceRequest?,
+                error: WebResourceError?
+            ) {
+                super.onReceivedError(view, request, error)
+                if (request?.isForMainFrame == true && !fallbackLoaded) {
+                    fallbackLoaded = true
+                    view?.loadUrl(LOCAL_FALLBACK_URL)
+                }
             }
 
             override fun onPageFinished(view: WebView?, url: String?) {
@@ -122,7 +173,9 @@ class MainActivity : AppCompatActivity() {
             }
         })
 
-        webView.loadUrl("https://appassets.androidplatform.net/assets/www/index.html")
+        // 常に最新の公開版を読み込み、自動反映させる（localStorageの曲・合言葉は保持）
+        webView.clearCache(true)
+        webView.loadUrl(ONLINE_URL)
     }
 
     private fun requestNotificationPermissionIfNeeded() {

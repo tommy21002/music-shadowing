@@ -38,9 +38,10 @@
     z-index: 10;
   }
   header h1 {
-    font-size: 16px;
+    font-size: 15px;
     margin: 0;
     color: var(--accent);
+    white-space: nowrap;
   }
   .wake-badge {
     font-size: 11px;
@@ -253,6 +254,12 @@
 
   <!-- プレイヤータブ -->
   <div id="tab-walk">
+    <div id="androidSyncBanner" class="card hidden" style="border-color:var(--accent); background:rgba(56,189,248,0.12); padding:12px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+        <span style="font-size:13px;">☁ 自分の曲（クラウド同期）を読み込むには、合言葉を設定してください。</span>
+        <button class="small-btn accent" onclick="openAndroidSyncSetup()">合言葉を設定</button>
+      </div>
+    </div>
     <div class="status-banner">
       <div class="step-pill" id="stepLabel">待機中</div>
       <div class="phrase-en" id="dispEn">再生を押すと耳だけで始まります</div>
@@ -587,10 +594,22 @@ function updateSyncUiVisibility() {
   if (card) {
     card.classList.toggle("hidden", !isAndroidApp());
   }
+  const banner = document.getElementById("androidSyncBanner");
+  if (banner) {
+    banner.classList.toggle("hidden", !(isAndroidApp() && !syncKey));
+  }
   const inp = document.getElementById("androidSyncKeyInput");
   if (inp && syncKey && !inp.value) {
     inp.value = syncKey;
   }
+}
+
+function openAndroidSyncSetup() {
+  switchTab("edit");
+  const card = document.getElementById("androidSyncCard");
+  if (card) card.scrollIntoView({ behavior: "smooth", block: "center" });
+  const inp = document.getElementById("androidSyncKeyInput");
+  if (inp) inp.focus();
 }
 
 function saveAndroidSyncKey() {
