@@ -99,36 +99,51 @@
     background: #0b1120;
     border: 1px solid var(--border);
     margin-bottom: 14px;
+    height: 300px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
   }
   .step-pill {
     display: inline-block;
+    align-self: center;
     font-size: 12px;
     font-weight: bold;
     padding: 4px 12px;
     border-radius: 999px;
     background: rgba(56, 189, 248, 0.2);
     color: var(--accent);
-    margin-bottom: 8px;
+    margin-bottom: 6px;
+    flex-shrink: 0;
   }
   .phrase-en {
-    font-size: 20px;
+    font-size: 19px;
     font-weight: bold;
-    margin: 6px 0;
+    margin: 4px 0;
     word-break: break-word;
+    flex-shrink: 0;
+    max-height: 64px;
+    overflow-y: auto;
   }
   .phrase-ja {
     font-size: 15px;
     color: #cbd5e1;
     margin: 4px 0;
+    flex-shrink: 0;
+    max-height: 52px;
+    overflow-y: auto;
   }
   .phrase-note {
     font-size: 13px;
     color: var(--warn);
-    margin-top: 8px;
+    margin-top: 6px;
     background: rgba(245, 158, 11, 0.1);
     padding: 8px 10px;
     border-radius: 8px;
     text-align: left;
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
   }
   .big-controls {
     display: grid;
@@ -265,7 +280,7 @@
       <div class="phrase-en" id="dispEn">再生を押すと耳だけで始まります</div>
       <div class="phrase-ja" id="dispJa">S1 フレーズ → S2 曲 0.8倍 → S3 曲 原曲</div>
       <div class="phrase-note" id="dispNote">ポイント: 画面を見ずに耳だけでシャドーイングできます（YouTube再生時は画面オン推奨）。</div>
-      <div class="hint" id="dispNext" style="margin-top:10px; padding-top:8px; border-top:1px solid var(--border); min-height:18px;"></div>
+      <div class="hint" id="dispNext" style="margin-top:8px; padding-top:6px; border-top:1px solid var(--border); min-height:22px; flex-shrink:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"></div>
     </div>
 
     <div class="big-controls">
