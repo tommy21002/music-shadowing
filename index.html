@@ -298,6 +298,7 @@
         <audio id="localAudio" controls></audio>
       </div>
       <div class="row" style="margin-top:10px; margin-bottom:0;">
+        <button class="small-btn accent" id="openYoutubeAppBtn" onclick="openInYoutubeApp()">▶ YouTube公式アプリで開く</button>
         <label class="small-btn">
           手持ち音声(MP3等)を読み込む
           <input type="file" id="audioFileInput" accept="audio/*" style="display:none;" onchange="loadLocalAudio(event)">
@@ -1107,6 +1108,24 @@ function selectSong(id) {
   updateDisplay(currentIdx > 0 ? `続きから準備OK (#${currentIdx + 1}〜)` : "待機中");
   updatePlayButtonLabel();
   fillEditFields();
+}
+
+function openInYoutubeApp() {
+  const song = getCurrentSong();
+  const ytId = song ? extractYoutubeId(song.youtubeUrl) : "";
+  if (!ytId) {
+    alert("この曲には YouTube URL が設定されていません。「曲・フレーズ設定」タブからURLを設定してください。");
+    return;
+  }
+  if (isPlaying) stopPlayback(true);
+  const url = `https://www.youtube.com/watch?v=${ytId}`;
+  if (isAndroidApp() && typeof window.AndroidBridge.openExternalUrl === "function") {
+    try {
+      window.AndroidBridge.openExternalUrl(url);
+      return;
+    } catch (e) {}
+  }
+  window.open(url, "_blank", "noopener,noreferrer");
 }
 
 function setupMediaForCurrentSong() {

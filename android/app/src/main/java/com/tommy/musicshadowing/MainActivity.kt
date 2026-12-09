@@ -111,6 +111,19 @@ class MainActivity : AppCompatActivity() {
         webView.addJavascriptInterface(AndroidBridge(), "AndroidBridge")
 
         webView.webViewClient = object : WebViewClient() {
+            override fun shouldOverrideUrlLoading(
+                view: WebView?,
+                request: WebResourceRequest?
+            ): Boolean {
+                val u = request?.url ?: return false
+                val host = (u.host ?: "").lowercase(Locale.US)
+                if (host.contains("youtube.com") || host == "youtu.be") {
+                    openExternalUrlInternal(u.toString())
+                    return true
+                }
+                return false
+            }
+
             override fun shouldInterceptRequest(
                 view: WebView,
                 request: WebResourceRequest
@@ -236,7 +249,24 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun openExternalUrlInternal(url: String) {
+        try {
+            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            startActivity(intent)
+        } catch (_: Exception) {}
+    }
+
     inner class AndroidBridge {
+        @JavascriptInterface
+        fun openExternalUrl(url: String) {
+            if (url.isBlank()) return
+            runOnUiThread {
+                openExternalUrlInternal(url)
+            }
+        }
+
         @JavascriptInterface
         fun getVoicesJson(): String {
             val arr = JSONArray()
