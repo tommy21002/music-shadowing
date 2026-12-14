@@ -1,0 +1,9 @@
+{
+  "name": "自分ごと型トレ英会話",
+  "short_name": "型トレ英会話",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f4f6f2",
+  "theme_color": "#0e6b7a",
+  "lang": "ja"
+}

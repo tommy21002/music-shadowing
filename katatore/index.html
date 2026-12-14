@@ -1,0 +1,1169 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0e6b7a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>自分ごと型トレ英会話</title>
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
+<style>
+:root{
+  --bg:#f4f6f2; --surface:#ffffff; --surface2:#e9eee8; --ink:#1a2422; --muted:#5c6a65; --line:#d4dcd5;
+  --accent:#0e6b7a; --accent-ink:#ffffff; --accent-soft:#dceef0;
+  --warm:#d45b2c; --warm-soft:#fbe7de;
+  --ok:#1f7a4a; --ok-soft:#dcf2e5; --ng:#b8402a; --ng-soft:#f8e2dc;
+  --shadow:0 1px 2px rgba(20,40,36,.06),0 8px 24px rgba(20,40,36,.06);
+  --jp:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic UI","Meiryo",system-ui,sans-serif;
+  --en:"Fraunces","Georgia","Times New Roman",serif;
+  --nav-h:66px;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    color-scheme:dark;
+    --bg:#0f1514; --surface:#17201e; --surface2:#212c29; --ink:#e4ebe8; --muted:#97a6a1; --line:#2d3a36;
+    --accent:#56c2d3; --accent-ink:#071b1e; --accent-soft:#193439;
+    --warm:#f2885c; --warm-soft:#392218;
+    --ok:#5ad08c; --ok-soft:#163124; --ng:#f28b72; --ng-soft:#3a201b;
+    --shadow:0 1px 2px rgba(0,0,0,.35),0 8px 24px rgba(0,0,0,.28);
+  }
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:var(--jp);font-size:15px;line-height:1.65}
+h1,h2,h3,h4,p{margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.en{font-family:var(--en);font-optical-sizing:auto}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+.xs{font-size:12px}
+
+.wrap{max-width:760px;margin:0 auto;padding:16px 14px calc(var(--nav-h) + 32px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:16px}
+body.has-mini .wrap{padding-bottom:calc(var(--nav-h) + 170px + env(safe-area-inset-bottom,0px))}
+
+/* ヘッダー */
+.hdr{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.hdr h1{font-size:22px;font-weight:700;letter-spacing:.02em;line-height:1.25}
+.hdr p{font-size:13px;color:var(--muted);margin-top:2px}
+.pill{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;background:var(--accent-soft);color:var(--accent);white-space:nowrap}
+.pill.ok{background:var(--ok-soft);color:var(--ok)}
+.pill.warm{background:var(--warm-soft);color:var(--warm)}
+
+/* カード・ボタン */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:12px}
+.card.soft{background:var(--surface2);border-color:transparent;box-shadow:none}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:11px;padding:9px 14px;font-weight:700;font-size:14px;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:42px;transition:transform .08s,border-color .15s}
+.btn:active{transform:scale(.98)}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.warm{background:var(--warm);color:#fff;border-color:var(--warm)}
+.btn.ok{background:var(--ok);color:#fff;border-color:var(--ok)}
+.btn.ghost{background:transparent;border-color:transparent;color:var(--muted)}
+.btn.sm{min-height:34px;padding:6px 11px;font-size:13px;border-radius:9px}
+.btn[disabled]{opacity:.45;cursor:default;transform:none}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.between{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.field{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 12px;min-height:42px;width:100%}
+
+/* 7日間トラッカー */
+.days7{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.day-box{border:1px solid var(--line);background:var(--bg);border-radius:11px;padding:7px 2px;text-align:center;font-size:11px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:2px}
+.day-box b{font-size:14px;color:var(--ink)}
+.day-box.done{background:var(--ok-soft);border-color:var(--ok);color:var(--ok)}
+.day-box.done b{color:var(--ok)}
+.day-box.today{border-color:var(--accent);border-width:2px}
+
+/* ステップ選択ピル */
+.step-nav{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+@media (max-width:480px){.step-nav{grid-template-columns:repeat(5,1fr);gap:4px}}
+.st-btn{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:8px 4px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:700;color:var(--muted);position:relative}
+.st-btn .n{font-size:15px;color:var(--ink)}
+.st-btn.active{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.st-btn.active .n{color:var(--accent-ink)}
+.st-btn.done::after{content:"✓";position:absolute;top:3px;right:5px;font-size:10px;color:var(--ok)}
+.st-btn.active.done::after{color:var(--accent-ink)}
+
+/* リスニング・マスク */
+.mask-box{background:var(--surface2);border:2px dashed var(--line);border-radius:14px;padding:24px 16px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px}
+.rounds{display:flex;gap:10px;justify-content:center}
+.rd{width:44px;height:44px;border-radius:50%;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;color:var(--muted)}
+.rd.done{background:var(--ok);border-color:var(--ok);color:#fff}
+.rd.now{border-color:var(--accent);color:var(--accent)}
+
+/* セリフ一覧 */
+.dlist{display:flex;flex-direction:column;gap:8px}
+.dline{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:start;padding:10px 12px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}
+.dline.me{background:var(--accent-soft);border-color:transparent}
+.dline.hl{outline:2px solid var(--warm)}
+.spk{font-size:11px;font-weight:700;padding:2px 7px;border-radius:6px;background:var(--surface2);color:var(--muted);margin-top:3px;white-space:nowrap}
+.dline.me .spk{background:var(--accent);color:var(--accent-ink)}
+.dline .en{font-size:16px;font-weight:500;display:block;line-height:1.35}
+.dline .ja{font-size:13px;color:var(--muted);display:block;margin-top:2px}
+.dline .nt{font-size:12px;color:var(--accent);display:block;margin-top:3px}
+
+/* 4コマ漫画 */
+.comic-img{width:100%;height:auto;border-radius:14px;border:1px solid var(--line);display:block;background:var(--surface2)}
+.comic-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media (max-width:460px){.comic-grid{grid-template-columns:1fr}}
+.comic-cell{border:2px solid var(--ink);border-radius:12px;padding:10px;background:var(--surface);display:flex;flex-direction:column;gap:8px}
+.comic-cell .pno{font-size:11px;font-weight:700;color:var(--muted)}
+.bub{border:1.5px solid var(--ink);border-radius:14px;padding:8px 10px;font-size:13.5px;line-height:1.35;background:var(--bg)}
+.bub.blank{background:var(--surface);border-style:dashed;color:var(--muted);text-align:center;min-height:46px;display:flex;align-items:center;justify-content:center;font-size:12px}
+.panel-card{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--bg);display:flex;flex-direction:column;gap:6px}
+.panel-card .en{font-size:16px}
+
+/* ロールプレイ */
+.rp-stage{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:18px 14px;display:flex;flex-direction:column;gap:12px;min-height:210px}
+.rp-timer{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--warm);text-align:center}
+.rp-bubble{padding:12px 14px;border-radius:14px;max-width:92%}
+.rp-bubble.partner{background:var(--surface);border:1px solid var(--line);align-self:flex-start}
+.rp-bubble.me{background:var(--accent-soft);align-self:flex-end;text-align:right}
+
+/* 想定問答 */
+.qa-box{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:18px 14px;display:flex;flex-direction:column;gap:12px;text-align:center}
+.qa-num{font-size:12px;font-weight:700;color:var(--muted)}
+.big-play{width:76px;height:76px;border-radius:50%;border:0;background:var(--accent);color:var(--accent-ink);font-size:26px;margin:0 auto;display:flex;align-items:center;justify-content:center;box-shadow:var(--shadow)}
+.big-play.playing{background:var(--warm);color:#fff}
+
+/* 散歩プレイヤー＆基礎型 */
+.cue-box{background:var(--surface2);border-radius:14px;padding:14px;min-height:110px;display:flex;flex-direction:column;justify-content:center;gap:4px}
+.cue-lab{font-size:12px;font-weight:700;color:var(--accent)}
+.cue-txt{font-size:20px;font-weight:700;line-height:1.35}
+.cue-sub{font-size:13px;color:var(--muted)}
+.seek{width:100%;accent-color:var(--accent);height:28px}
+.tm{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.litem{width:100%;text-align:left;display:grid;grid-template-columns:46px 1fr auto;gap:10px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:13px;padding:10px 12px}
+.litem.cur{border-color:var(--accent);background:var(--accent-soft)}
+.litem .ico{width:44px;height:44px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:flex;align-items:center;justify-content:center;font-weight:700}
+.litem.cur.playing .ico{background:var(--warm);color:#fff}
+
+/* ミニプレイヤー */
+.mini-pl{position:fixed;left:0;right:0;bottom:calc(var(--nav-h) + env(safe-area-inset-bottom,0px));background:var(--surface);border-top:1px solid var(--line);box-shadow:0 -4px 16px rgba(0,0,0,.08);padding:8px 14px;z-index:20}
+.mini-in{max-width:760px;margin:0 auto;display:flex;align-items:center;gap:10px}
+.mini-meta{flex:1;min-width:0}
+.mini-meta b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini-meta span{display:block;font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+
+/* 下部タブバー */
+.bnav{position:fixed;left:0;right:0;bottom:0;height:calc(var(--nav-h) + env(safe-area-inset-bottom,0px));padding-bottom:env(safe-area-inset-bottom,0px);background:var(--surface);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);z-index:30}
+.bnav button{border:0;background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;font-weight:700;color:var(--muted);padding:6px 2px}
+.bnav button .ic{font-size:20px;line-height:1}
+.bnav button[aria-current="page"]{color:var(--accent)}
+
+.toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:999px;font-size:13px;font-weight:700;z-index:99;box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.show{opacity:1}
+.prompt-box{background:var(--bg);border:1px solid var(--line);border-radius:11px;padding:11px 12px;font-size:13px;white-space:pre-wrap;line-height:1.55}
+.quiz-opt{width:100%;text-align:left;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);font-size:14px}
+.quiz-opt.ok{background:var(--ok-soft);border-color:var(--ok);color:var(--ok);font-weight:700}
+.quiz-opt.ng{background:var(--ng-soft);border-color:var(--ng);color:var(--ng)}
+.stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat-box{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}
+.stat-box b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
+.stat-box span{font-size:11.5px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"><div class="card"><p>読み込み中…</p></div></div>
+
+<div class="mini-pl" id="miniPl" hidden>
+  <div class="mini-in">
+    <button class="btn primary sm" id="miniToggle" aria-label="再生・一時停止">▶</button>
+    <div class="mini-meta"><b id="miniTitle">再生中</b><span id="miniTime">0:00 / 0:00</span></div>
+    <button class="btn sm" id="miniBack">-15s</button>
+    <button class="btn sm" id="miniFwd">+15s</button>
+    <button class="btn ghost sm" id="miniClose" aria-label="閉じる">✕</button>
+  </div>
+</div>
+
+<nav class="bnav" aria-label="メインメニュー">
+  <button data-tab="week" aria-current="page"><span class="ic">🎯</span><span>今週の1本</span></button>
+  <button data-tab="walk"><span class="ic">🚶</span><span>散歩</span></button>
+  <button data-tab="legacy"><span class="ic">📚</span><span>基礎型16</span></button>
+  <button data-tab="log"><span class="ic">📈</span><span>記録・追加</span></button>
+</nav>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<audio id="mainAudio" preload="none"></audio>
+<audio id="fxAudio" preload="auto"></audio>
+
+<script>
+const DB_KEY = "jibungoto_katatore_v2";
+const LEGACY_LESSONS = [
+  { no:1, sec:728, pats:["I want to ~","I've been ~ing lately","I'm going to ~","I decided to ~"] },
+  { no:2, sec:718, pats:["I'm thinking about ~ing","I'm looking forward to ~","I can't wait to ~","I feel like ~ing"] },
+  { no:3, sec:728, pats:["I have to ~","I'm trying to ~","I used to ~","I forgot to ~"] },
+  { no:4, sec:729, pats:["I was about to ~","I'm not used to ~","Have you ever ~?","I've never ~"] },
+  { no:5, sec:729, pats:["Can you ~?","Could you ~?","Can I ~?","I'm really into ~"] },
+  { no:6, sec:720, pats:["Do you want to ~?","Let's ~","Why don't we ~?","How about ~?"] },
+  { no:7, sec:724, pats:["I think ~","I don't think ~","What do you think about ~?","It's hard to ~"] },
+  { no:8, sec:728, pats:["I'm good at ~","I'm glad ~","I'm sorry for ~","Thank you for ~"] },
+  { no:9, sec:724, pats:["I just ~","I've already ~","I haven't ~ yet","I've been to ~"] },
+  { no:10, sec:724, pats:["I'm worried about ~","I'm excited about ~","I'm tired of ~","I'm afraid ~"] },
+  { no:11, sec:728, pats:["Do you know ~?","Is it okay if I ~?","Do you mind if I ~?","Would you like ~?"] },
+  { no:12, sec:722, pats:["I'd like to ~","You should ~","You don't have to ~","I was wondering if ~"] },
+  { no:13, sec:720, pats:["It looks like ~","It depends on ~","I'm not sure ~","I wish I could ~"] },
+  { no:14, sec:718, pats:["It takes ~","I usually ~","I'm in the middle of ~","It's time to ~"] },
+  { no:15, sec:728, pats:["That's why ~","The problem is ~","I'm sure ~","Let me ~"] },
+  { no:16, sec:723, pats:["Where can I ~?","Is there ~ near here?","How long does it take to ~?","I'm looking for ~"] }
+];
+
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+const fmt = s => { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
+const fmtDate = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+const today = () => fmtDate(new Date());
+const isObj = v => v && typeof v === "object" && !Array.isArray(v);
+
+function normalizeDB(d){
+  const src = isObj(d) ? d : {};
+  const rateNum = Number(src.rate);
+  return {
+    curPackId: typeof src.curPackId === "string" ? src.curPackId : "",
+    rate: Number.isFinite(rateNum) ? Math.min(1.5, Math.max(0.5, rateNum)) : 0.9,
+    hideWalkSub: src.hideWalkSub !== false,
+    packs: isObj(src.packs) ? src.packs : {},
+    legacy: isObj(src.legacy) ? src.legacy : {},
+    activeDays: isObj(src.activeDays) ? src.activeDays : {}
+  };
+}
+function loadDB(){
+  try { return normalizeDB(JSON.parse(localStorage.getItem(DB_KEY) || "{}")); }
+  catch { return normalizeDB({}); }
+}
+let DB = loadDB();
+function saveDB(){ try { localStorage.setItem(DB_KEY, JSON.stringify(DB)); } catch {} }
+
+const S = {
+  tab: "week",
+  step: 3,            // 3,4,5,6,7
+  packsIndex: [],
+  pack: null,
+  listenRevealed: false,
+  quizAns: {},        // { [qi]: chosenIdx }
+  comicReveal: {},    // { [panelIdx]: 0|1|2 } (0=隠す,1=日本語ヒント,2=英文)
+  rp: null,           // { idx, waiting, startMs, times:[], done:false, revealed:false }
+  qa: null,           // { order:[], pos:0, revealed:false, ok:[], ng:[] }
+  player: { kind:"", id:"", title:"", src:"", cues:[], cueIdx:-2 },
+  monoCues: [],
+  monoTimer: null,
+  rpTimer: null
+};
+
+const app = document.getElementById("app");
+const au = document.getElementById("mainAudio");
+const fx = document.getElementById("fxAudio");
+
+let toastTimer = null;
+function toast(msg){
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("show"), 2300);
+}
+
+function packState(id){
+  if (!DB.packs[id]) DB.packs[id] = { days:{}, walkDone:0, walkPos:0 };
+  const ps = DB.packs[id];
+  const t = today();
+  if (!ps.days[t]) ps.days[t] = { steps:[], listenCount:0 };
+  return ps;
+}
+function markStep(stepKey){
+  if (!S.pack) return;
+  const ps = packState(S.pack.id);
+  const t = today();
+  if (!ps.days[t].steps.includes(stepKey)) ps.days[t].steps.push(stepKey);
+  DB.activeDays[t] = true;
+  saveDB();
+}
+function todaySteps(){
+  if (!S.pack) return [];
+  return packState(S.pack.id).days[today()]?.steps || [];
+}
+function calcStreak(){
+  let n = 0;
+  const d = new Date();
+  for (let i = 0; i < 365; i++) {
+    const k = fmtDate(d);
+    if (DB.activeDays[k]) n++;
+    else if (i > 0) break;
+    d.setDate(d.getDate() - 1);
+  }
+  return n;
+}
+
+/* ===== 効果音・単発音声再生 ===== */
+let repCancel = null;
+function stopFx(){
+  if (repCancel) { repCancel(); repCancel = null; }
+  fx.onended = null;
+  fx.pause();
+  fx.currentTime = 0;
+}
+function playFx(src, rate = 1.0){
+  stopFx();
+  au.pause();
+  fx.src = src;
+  fx.playbackRate = rate;
+  fx.preservesPitch = true;
+  return fx.play().catch(() => toast("音声の再生に失敗しました"));
+}
+function playFxRepeat3(src, rate = 1.0){
+  stopFx();
+  au.pause();
+  let stopped = false, tid = null;
+  repCancel = () => { stopped = true; clearTimeout(tid); };
+  let count = 0;
+  const next = () => {
+    if (stopped || count >= 3) { repCancel = null; return; }
+    count++;
+    fx.src = src;
+    fx.playbackRate = rate;
+    fx.preservesPitch = true;
+    fx.onended = () => {
+      if (stopped) return;
+      const gapMs = Math.min(4500, Math.max(1500, (fx.duration || 2) * 1150));
+      tid = setTimeout(next, gapMs);
+    };
+    fx.play().catch(() => {});
+  };
+  next();
+  toast("1文を3回リピート再生します");
+}
+
+/* ===== メインプレイヤー（散歩 / モノマネ / 通し / 基礎型） ===== */
+function applyRate(){
+  const r = Math.min(1.5, Math.max(0.5, Number(DB.rate) || 0.9));
+  DB.rate = r;
+  au.playbackRate = r;
+  au.defaultPlaybackRate = r;
+  au.preservesPitch = true;
+  au.webkitPreservesPitch = true;
+}
+async function startMainAudio(kind, id, title, src, cuesUrl, resumePos = 0){
+  stopFx();
+  if (S.player.src === src && au.src) {
+    au.paused ? au.play().catch(() => {}) : au.pause();
+    return;
+  }
+  S.player = { kind, id, title, src, cues:[], cueIdx:-2 };
+  au.src = src;
+  applyRate();
+  if (resumePos > 5) {
+    au.addEventListener("loadedmetadata", () => {
+      if (S.player.src === src && resumePos < (au.duration || 9999) - 10) au.currentTime = resumePos;
+    }, { once:true });
+  }
+  if (cuesUrl) {
+    try {
+      const r = await fetch(cuesUrl);
+      if (r.ok) {
+        const j = await r.json();
+        if (S.player.src === src) S.player.cues = j.cues || [];
+      }
+    } catch {}
+  }
+  au.play().catch(() => toast("再生ボタンを押してください"));
+  document.getElementById("miniPl").hidden = false;
+  document.body.classList.add("has-mini");
+  document.getElementById("miniTitle").textContent = title;
+  if ("mediaSession" in navigator) {
+    try {
+      navigator.mediaSession.metadata = new MediaMetadata({ title, artist:"自分ごと型トレ英会話" });
+      navigator.mediaSession.setActionHandler("play", () => au.play());
+      navigator.mediaSession.setActionHandler("pause", () => au.pause());
+      navigator.mediaSession.setActionHandler("seekbackward", () => { au.currentTime = Math.max(0, au.currentTime - 15); });
+      navigator.mediaSession.setActionHandler("seekforward", () => { au.currentTime = Math.min(au.duration || 0, au.currentTime + 15); });
+    } catch {}
+  }
+  render();
+}
+
+let lastSaveTs = 0;
+au.addEventListener("play", syncMini);
+au.addEventListener("pause", () => { savePlaybackPos(); syncMini(); });
+au.addEventListener("timeupdate", () => {
+  syncMini();
+  updateCueUi();
+  if (Date.now() - lastSaveTs > 5000) { lastSaveTs = Date.now(); savePlaybackPos(); }
+});
+au.addEventListener("error", () => {
+  toast("音声ファイルを読み込めませんでした");
+  syncMini();
+});
+au.addEventListener("ended", () => {
+  if (S.player.kind === "listen" && S.pack) {
+    const ps = packState(S.pack.id);
+    const d = ps.days[today()];
+    d.listenCount = (d.listenCount || 0) + 1;
+    if (d.listenCount >= 3) { markStep("s3"); S.listenRevealed = true; toast("無文字リスニング3回クリア！テキストを確認できます"); }
+    else toast(`無文字リスニング ${d.listenCount}/3回目 完了`);
+    DB.activeDays[today()] = true;
+    saveDB();
+    render();
+  } else if (S.player.kind === "monomane") {
+    markStep("s4");
+    toast("モノマネ音読を最後までやり切りました！");
+    render();
+  } else if (S.player.kind === "walk" && S.pack) {
+    const ps = packState(S.pack.id);
+    ps.walkDone = (ps.walkDone || 0) + 1;
+    ps.walkPos = 0;
+    DB.activeDays[today()] = true;
+    saveDB();
+    toast(`散歩フルパック ${ps.walkDone}回目 完了！`);
+    render();
+  } else if (S.player.kind === "legacy") {
+    const no = S.player.id;
+    const lg = DB.legacy[no] || (DB.legacy[no] = { done:0, pos:0 });
+    lg.done++; lg.pos = 0;
+    DB.activeDays[today()] = true;
+    saveDB();
+    toast(`基礎型レッスン${no}を${lg.done}回聞きました`);
+    render();
+  }
+  syncMini();
+});
+
+function savePlaybackPos(){
+  if (S.player.kind === "walk" && S.pack) {
+    packState(S.pack.id).walkPos = au.currentTime;
+    saveDB();
+  } else if (S.player.kind === "legacy") {
+    const lg = DB.legacy[S.player.id] || (DB.legacy[S.player.id] = { done:0, pos:0 });
+    lg.pos = au.currentTime;
+    saveDB();
+  }
+}
+function syncMini(){
+  const tgl = document.getElementById("miniToggle");
+  if (tgl) tgl.textContent = au.paused ? "▶" : "⏸";
+  const tm = document.getElementById("miniTime");
+  if (tm) tm.textContent = `${fmt(au.currentTime)} / ${fmt(au.duration || 0)}（${DB.rate.toFixed(1)}倍）`;
+  const sk = document.getElementById("walkSeek");
+  if (sk && S.player.kind === "walk") {
+    sk.max = Math.floor(au.duration || 1);
+    sk.value = Math.floor(au.currentTime);
+    const c = document.getElementById("walkCur"); if (c) c.textContent = fmt(au.currentTime);
+    const d = document.getElementById("walkDur"); if (d && au.duration) d.textContent = fmt(au.duration);
+  }
+  const mb = document.getElementById("mainPlayBtn");
+  if (mb) mb.textContent = au.paused ? "▶ 再生する" : "⏸ 一時停止";
+}
+function updateCueUi(){
+  const box = document.getElementById("walkCueBox");
+  if (!box || !S.player.cues.length) return;
+  const t = au.currentTime;
+  const cues = S.player.cues;
+  let i = S.player.cueIdx;
+  if (i < 0 || cues[i].t > t || (cues[i+1] && cues[i+1].t <= t)) {
+    i = 0; while (cues[i+1] && cues[i+1].t <= t) i++;
+  }
+  if (i === S.player.cueIdx) return;
+  S.player.cueIdx = i;
+  const c = cues[i];
+  const labMap = { guide:"ガイド", listen:"無文字リスニング", en:"お手本（まねる）", repeat:"あなたの番：まねして言おう", partner:"相手のセリフ", think:"あなたの番：即答してみよう" };
+  const lab = document.getElementById("cueLab");
+  const txt = document.getElementById("cueTxt");
+  const sub = document.getElementById("cueSub");
+  if (lab) lab.textContent = labMap[c.k] || "再生中";
+  if (DB.hideWalkSub && c.k !== "guide") {
+    if (txt) txt.textContent = "（無文字モード：耳だけで聞き取ろう）";
+    if (sub) sub.textContent = "文字を見たい時は下の「字幕を表示」をオンにしてください";
+  } else {
+    if (txt) txt.textContent = c.s || "";
+    if (sub) sub.textContent = c.ja || "";
+  }
+}
+
+document.getElementById("miniToggle").addEventListener("click", () => { if (!au.src) return; au.paused ? au.play().catch(() => {}) : au.pause(); });
+document.getElementById("miniBack").addEventListener("click", () => { au.currentTime = Math.max(0, au.currentTime - 15); });
+document.getElementById("miniFwd").addEventListener("click", () => { au.currentTime = Math.min(au.duration || 0, au.currentTime + 15); });
+document.getElementById("miniClose").addEventListener("click", () => { au.pause(); document.getElementById("miniPl").hidden = true; document.body.classList.remove("has-mini"); });
+
+/* ===== パック読み込み ===== */
+async function loadIndex(){
+  try {
+    const r = await fetch("data/packs.json?_=" + Date.now());
+    if (!r.ok) throw new Error("packs.json が読み込めません");
+    const j = await r.json();
+    S.packsIndex = j.packs || [];
+    if (S.packsIndex.length) {
+      const targetId = S.packsIndex.some(p => p.id === DB.curPackId) ? DB.curPackId : S.packsIndex[0].id;
+      await loadPack(targetId);
+    } else {
+      render();
+    }
+  } catch (e) {
+    app.innerHTML = `<div class="card"><h2>教材の読み込みに失敗しました</h2><p class="small muted">${esc(e.message)}</p></div>`;
+  }
+}
+async function loadPack(id){
+  const entry = S.packsIndex.find(p => p.id === id);
+  if (!entry) return;
+  try {
+    const r = await fetch(entry.path + "?_=" + Date.now());
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const data = await r.json();
+    if (!data || !Array.isArray(data.dialogue) || !data.audio) throw new Error("教材データの形式が不正です");
+    S.pack = data;
+    DB.curPackId = id;
+    saveDB();
+    S.listenRevealed = (packState(id).days[today()]?.listenCount || 0) >= 3;
+    S.quizAns = {};
+    S.comicReveal = {};
+    clearInterval(S.rpTimer);
+    stopFx();
+    S.rp = null;
+    S.qa = null;
+    render();
+  } catch (e) {
+    toast("教材の読み込みに失敗しました：" + e.message);
+  }
+}
+
+/* ===== 描画 ===== */
+function render(){
+  document.querySelectorAll(".bnav button").forEach(b => b.setAttribute("aria-current", b.dataset.tab === S.tab ? "page" : "false"));
+  if (S.tab === "week") renderWeek();
+  else if (S.tab === "walk") renderWalk();
+  else if (S.tab === "legacy") renderLegacy();
+  else renderLog();
+}
+
+function renderWeek(){
+  if (!S.pack) {
+    app.innerHTML = `<div class="card"><h2>教材パックがありません</h2><p class="small muted">Antigravityで最初の1本を作成してください。</p></div>`;
+    return;
+  }
+  const P = S.pack;
+  const ps = packState(P.id);
+  const doneDays = Object.keys(ps.days).filter(k => (ps.days[k].steps || []).length > 0).sort();
+  const ts = todaySteps();
+
+  let dayBoxes = "";
+  for (let i = 1; i <= 7; i++) {
+    const dk = doneDays[i - 1];
+    const isDone = Boolean(dk);
+    const isToday = dk === today() || (!isDone && i === doneDays.length + 1);
+    dayBoxes += `<div class="day-box ${isDone ? "done" : ""} ${isToday ? "today" : ""}"><span>Day ${i}</span><b>${isDone ? "✓" : "・"}</b></div>`;
+  }
+
+  const stepMeta = [
+    { no:3, k:"s3", label:"無文字" },
+    { no:4, k:"s4", label:"モノマネ" },
+    { no:5, k:"s5", label:"4コマ" },
+    { no:6, k:"s6", label:"ロルプレ" },
+    { no:7, k:"s7", label:"問答・即興" }
+  ];
+
+  app.innerHTML = `
+    <header class="hdr">
+      <div>
+        <h1>自分ごと型トレ英会話</h1>
+        <p>同じ1本を7日間じっくり回す・7ステップ反復</p>
+      </div>
+      <span class="pill">🔥 連続 ${calcStreak()}日</span>
+    </header>
+
+    <section class="card">
+      <div class="between">
+        <div>
+          <span class="pill warm">${esc(P.week_label)}</span>
+          <h2 style="font-size:19px;margin-top:6px">${esc(P.title)}</h2>
+          <p class="xs muted" style="margin-top:2px">元教材：${esc(P.source_info)}</p>
+        </div>
+        ${S.packsIndex.length > 1 ? `<select id="packSel" class="field" style="width:auto;min-height:36px">${S.packsIndex.map(x => `<option value="${esc(x.id)}" ${x.id===P.id?"selected":""}>${esc(x.week_label)} ${esc(x.title)}</option>`).join("")}</select>` : ""}
+      </div>
+      <div class="days7">${dayBoxes}</div>
+      <div class="row xs muted">
+        <span>今日の完了：<b>${ts.length} / 5ステップ</b></span>
+        <span>・</span>
+        <span>散歩再生：<b>${ps.walkDone || 0}回</b></span>
+        <span>・</span>
+        <span>1日1ステップ以上でDay加算</span>
+      </div>
+    </section>
+
+    <nav class="step-nav" aria-label="ステップ選択">
+      ${stepMeta.map(m => `<button class="st-btn ${S.step===m.no?"active":""} ${ts.includes(m.k)?"done":""}" data-step="${m.no}"><span class="n">S${m.no}</span><span>${m.label}</span></button>`).join("")}
+    </nav>
+
+    <div id="stepBody">${renderStepBody(P)}</div>
+  `;
+}
+
+function renderStepBody(P){
+  if (S.step === 3) return htmlStep3(P);
+  if (S.step === 4) return htmlStep4(P);
+  if (S.step === 5) return htmlStep5(P);
+  if (S.step === 6) return htmlStep6(P);
+  return htmlStep7(P);
+}
+
+/* Step 3: 無文字リスニング */
+function htmlStep3(P){
+  const cnt = packState(P.id).days[today()]?.listenCount || 0;
+  const isPlaying = S.player.kind === "listen" && S.player.id === P.id && !au.paused;
+  const rounds = [1, 2, 3].map(n => `<div class="rd ${cnt >= n ? "done" : cnt + 1 === n ? "now" : ""}">${cnt >= n ? "✓" : n}</div>`).join("");
+  const quizHtml = (P.comprehension_quiz || []).map((q, qi) => `
+    <div class="panel-card">
+      <b class="small">Q${qi + 1}. ${esc(q.q)}</b>
+      <div style="display:flex;flex-direction:column;gap:6px">
+        ${q.options.map((opt, oi) => {
+          const picked = S.quizAns[qi];
+          let cls = "";
+          if (picked !== undefined) {
+            if (oi === q.answer) cls = "ok";
+            else if (oi === picked) cls = "ng";
+          }
+          return `<button class="quiz-opt ${cls}" data-act="quiz" data-qi="${qi}" data-oi="${oi}">${esc(opt)}</button>`;
+        }).join("")}
+      </div>
+    </div>
+  `).join("");
+
+  return `
+    <section class="card">
+      <div class="between">
+        <h3>Step 3：無文字リスニング（音だけ3回）</h3>
+        <span class="pill ${cnt>=3?"ok":""}">${Math.min(cnt,3)} / 3回</span>
+      </div>
+      <p class="small muted">まずは文字を見ずに音だけ3回聞きます。情景を頭に浮かべながら聞き取りましょう。</p>
+      <div class="mask-box">
+        <div class="rounds">${rounds}</div>
+        <button class="btn primary" id="mainPlayBtn" data-act="playListen">${isPlaying ? "⏸ 一時停止" : "▶ 対話を聞く（約" + Math.round(P.audio.normal_sec) + "秒）"}</button>
+        <div class="row">
+          <button class="btn sm" data-act="rateDn">− 遅く</button>
+          <span class="small"><b>${DB.rate.toFixed(1)}倍</b></span>
+          <button class="btn sm" data-act="rateUp">＋ 速く</button>
+        </div>
+      </div>
+
+      ${!S.listenRevealed ? `
+        <div class="between">
+          <span class="xs muted">3回聞き終えると自動でテキストが開きます</span>
+          <button class="btn ghost sm" data-act="revealText">今すぐテキストを見る</button>
+        </div>
+      ` : `
+        <div class="between">
+          <h4 style="font-size:15px">対話テキスト（タップで1文再生）</h4>
+          <button class="btn ghost sm" data-act="hideText">また隠す</button>
+        </div>
+        ${P.key_phrases?.length ? `<div class="row">${P.key_phrases.map(k => `<span class="pill">${esc(k)}</span>`).join("")}</div>` : ""}
+        <div class="dlist">
+          ${P.dialogue.map((d, i) => `
+            <div class="dline ${d.speaker==="me"?"me":""}">
+              <span class="spk">${esc(d.name)}</span>
+              <div>
+                <span class="en">${esc(d.en)}</span>
+                <span class="ja">${esc(d.ja)}</span>
+                ${d.note ? `<span class="nt">💡 ${esc(d.note)}</span>` : ""}
+              </div>
+              <button class="btn sm" data-act="playLine" data-i="${i}" aria-label="再生">🔊</button>
+            </div>
+          `).join("")}
+        </div>
+        ${quizHtml ? `<h4 style="font-size:15px;margin-top:6px">内容理解チェック</h4>${quizHtml}` : ""}
+        <button class="btn ok" data-act="doneStep" data-k="s3" data-next="4">Step 3 完了 → Step 4 へ</button>
+      `}
+    </section>
+  `;
+}
+
+/* Step 4: モノマネ音読 */
+function htmlStep4(P){
+  const isPlaying = S.player.kind === "monomane" && S.player.id === P.id && !au.paused;
+  return `
+    <section class="card">
+      <div class="between">
+        <h3>Step 4：モノマネ音読（1文3回リピート）</h3>
+        <span class="pill">約${Math.ceil(P.audio.monomane_sec / 60)}分</span>
+      </div>
+      <p class="small muted">発音だけでなく、リズム・抑揚・声のトーンまでそっくり真似します。登場人物の名前は言わずに1文ずつ3回繰り返します。</p>
+      <div class="row">
+        <button class="btn primary" id="mainPlayBtn" data-act="playMono">${isPlaying ? "⏸ 一時停止" : "▶ 通しでモノマネ音読（1文×3回）"}</button>
+        <button class="btn sm" data-act="rateDn">−</button>
+        <span class="small"><b>${DB.rate.toFixed(1)}倍</b></span>
+        <button class="btn sm" data-act="rateUp">＋</button>
+      </div>
+      <div class="dlist">
+        ${P.dialogue.map((d, i) => `
+          <div class="dline ${d.speaker==="me"?"me":""}">
+            <span class="spk">${esc(d.name)}</span>
+            <div>
+              <span class="en">${esc(d.en)}</span>
+              <span class="ja">${esc(d.ja)}</span>
+            </div>
+            <button class="btn sm" data-act="rep3Line" data-i="${i}">×3</button>
+          </div>
+        `).join("")}
+      </div>
+      <button class="btn ok" data-act="doneStep" data-k="s4" data-next="5">Step 4 完了 → Step 5（4コマ）へ</button>
+    </section>
+  `;
+}
+
+/* Step 5: 4コマ漫画 */
+function htmlStep5(P){
+  const panels = P.comics || [];
+  return `
+    <section class="card">
+      <div class="between">
+        <h3>Step 5：4コマ漫画で演じる（文字なし再現）</h3>
+        <span class="pill warm">自分のセリフは空欄</span>
+      </div>
+      <p class="small muted">相手の吹き出しだけを見て、登場人物になりきって感情を込めて英語で返しましょう。詰まったコマだけ下のボタンで答えを見られます。</p>
+      ${P.has_comic && P.comic_image ? `<img class="comic-img" src="${esc(P.comic_image)}" alt="4コマ漫画">` : `<div class="comic-grid">${panels.map(c => `
+        <div class="comic-cell">
+          <span class="pno">コマ ${c.panel}・${esc(c.scene)}</span>
+          <div class="bub en">${esc(c.partner_en)}</div>
+          <div class="bub blank">（あなたのセリフを声に出そう）</div>
+        </div>`).join("")}</div>`}
+      <div style="display:flex;flex-direction:column;gap:8px">
+        ${panels.map((c, idx) => {
+          const lv = S.comicReveal[idx] || 0;
+          const myLineIdx = P.dialogue.findIndex(d => d.speaker === "me" && d.en === c.my_en);
+          return `
+            <div class="panel-card">
+              <div class="between">
+                <b class="small">コマ ${c.panel}（相手：${esc(c.partner_en)}）</b>
+                <div class="row">
+                  <button class="btn sm" data-act="comicHint" data-i="${idx}">${lv===0 ? "日本語ヒント" : lv===1 ? "英文を見る" : "隠す"}</button>
+                  ${myLineIdx >= 0 ? `<button class="btn sm" data-act="playLine" data-i="${myLineIdx}">🔊</button>` : ""}
+                </div>
+              </div>
+              ${lv >= 1 ? `<p class="small muted">言いたいこと：${esc(c.my_ja)}</p>` : ""}
+              ${lv >= 2 ? `<p class="en" style="font-weight:600;color:var(--accent)">${esc(c.my_en)}</p>` : ""}
+            </div>
+          `;
+        }).join("")}
+      </div>
+      <button class="btn ok" data-act="doneStep" data-k="s5" data-next="6">絵だけで言えた！ → Step 6 へ</button>
+    </section>
+  `;
+}
+
+/* Step 6: ロールプレイ */
+function htmlStep6(P){
+  const R = S.rp;
+  if (!R) {
+    return `
+      <section class="card">
+        <h3>Step 6：相手役とロールプレイ</h3>
+        <p class="small muted">アプリが相手役を話します。あなたの番になったら、間を置かずに瞬時に返答しましょう。全往復を通して返答スピードを測ります。</p>
+        <button class="btn primary" data-act="rpStart">🎙 ロールプレイを始める</button>
+      </section>
+    `;
+  }
+  if (R.done) {
+    const avg = R.times.length ? (R.times.reduce((a,b)=>a+b,0) / R.times.length).toFixed(1) : "0.0";
+    return `
+      <section class="card">
+        <h3>Step 6：ロールプレイ完了！</h3>
+        <div class="stat-grid">
+          <div class="stat-box"><b>${R.times.length}</b><span>返答した回数</span></div>
+          <div class="stat-box"><b>${avg}秒</b><span>平均返答タイム</span></div>
+          <div class="stat-box"><b>✓</b><span>クリア</span></div>
+        </div>
+        <p class="small muted">間を置かずにスラスラ返せるまで、何度でも繰り返すのがコツです。</p>
+        <div class="row">
+          <button class="btn primary" data-act="rpStart">もう1周する</button>
+          <button class="btn ok" data-act="doneStep" data-k="s6" data-next="7">Step 7（想定問答）へ</button>
+        </div>
+      </section>
+    `;
+  }
+  const line = P.dialogue[R.idx];
+  const isMe = line.speaker === "me";
+  const prevPartner = R.idx > 0 ? P.dialogue[R.idx - 1] : null;
+  return `
+    <section class="card">
+      <div class="between">
+        <h3>Step 6：ロールプレイ（${R.idx + 1} / ${P.dialogue.length}）</h3>
+        <button class="btn ghost sm" data-act="rpStop">やめる</button>
+      </div>
+      <div class="rp-stage">
+        ${isMe && prevPartner ? `
+          <div class="rp-bubble partner">
+            <span class="xs muted">${esc(prevPartner.name)}</span>
+            <p class="en" style="font-size:17px">${esc(prevPartner.en)}</p>
+          </div>
+        ` : ""}
+        ${!isMe ? `
+          <div class="rp-bubble partner">
+            <span class="xs muted">${esc(line.name)} が話しています…</span>
+            <p class="en" style="font-size:18px;font-weight:600">${esc(line.en)}</p>
+          </div>
+          <button class="btn sm" data-act="playLine" data-i="${R.idx}">🔊 もう一度聞く</button>
+        ` : `
+          <div class="rp-timer" id="rpClock">0.0秒</div>
+          <div class="rp-bubble me">
+            <span class="xs muted">あなたの番（英語で声に出して返そう）</span>
+            <p class="small">${esc(line.ja)}</p>
+            ${R.revealed ? `<p class="en" style="font-size:18px;font-weight:600;margin-top:6px">${esc(line.en)}</p>` : ""}
+          </div>
+          <div class="row" style="justify-content:center">
+            <button class="btn sm" data-act="rpReveal">${R.revealed ? "🔊 お手本を聞く" : "答えを見る・聞く"}</button>
+            <button class="btn primary" data-act="rpNext">言えた！次へ</button>
+          </div>
+        `}
+      </div>
+    </section>
+  `;
+}
+
+/* Step 7: 想定問答10問 + 台本なし3往復 */
+function htmlStep7(P){
+  const Q = S.qa;
+  let qaHtml = "";
+  if (!Q) {
+    qaHtml = `
+      <p class="small muted">自分の対話内容を引き出す中学英語の質問が${P.qa10.length}問、文字を隠した状態でランダムに音声出題されます。聞こえたら即答しましょう。</p>
+      <button class="btn primary" data-act="qaStart">🎲 想定問答${P.qa10.length}問をランダム開始</button>
+    `;
+  } else if (Q.pos >= Q.order.length) {
+    qaHtml = `
+      <div class="stat-grid">
+        <div class="stat-box"><b>${Q.ok.length}</b><span>即答できた</span></div>
+        <div class="stat-box"><b>${Q.ng.length}</b><span>もう少し</span></div>
+        <div class="stat-box"><b>${Math.round(Q.ok.length / Q.order.length * 100)}%</b><span>即答率</span></div>
+      </div>
+      <div class="row">
+        <button class="btn primary" data-act="qaStart">もう1回シャッフル</button>
+        ${Q.ng.length ? `<button class="btn warm" data-act="qaRetryNg">もう少しだけ再出題（${Q.ng.length}問）</button>` : ""}
+      </div>
+    `;
+  } else {
+    const qi = Q.order[Q.pos];
+    const item = P.qa10[qi];
+    qaHtml = `
+      <div class="qa-box">
+        <span class="qa-num">質問 ${Q.pos + 1} / ${Q.order.length}（英文は非表示）</span>
+        <button class="big-play" data-act="qaPlayQ" data-qi="${qi}" aria-label="質問を聞く">🔊</button>
+        <p class="xs muted">質問を聞いて、まず声に出して答えてみましょう</p>
+        ${!Q.revealed ? `
+          <button class="btn" data-act="qaReveal">質問の英文と回答例を見る</button>
+        ` : `
+          <div style="text-align:left;background:var(--surface);border-radius:11px;padding:12px;border:1px solid var(--line)">
+            <p class="xs muted">質問</p>
+            <p class="en" style="font-size:16px;font-weight:600">${esc(item.q_en)}</p>
+            <p class="xs muted" style="margin-bottom:8px">${esc(item.q_ja)}</p>
+            <p class="xs muted">自分の回答例</p>
+            <p class="en" style="font-size:16px;font-weight:600;color:var(--accent)">${esc(item.hint_a_en)}</p>
+            <p class="xs muted">${esc(item.hint_a_ja)}</p>
+            <button class="btn sm" style="margin-top:8px" data-act="qaPlayA" data-qi="${qi}">🔊 回答例を聞く</button>
+          </div>
+          <div class="row" style="justify-content:center">
+            <button class="btn" data-act="qaJudge" data-ok="0">もう少し</button>
+            <button class="btn ok" data-act="qaJudge" data-ok="1">即答できた！</button>
+          </div>
+        `}
+      </div>
+    `;
+  }
+
+  return `
+    <section class="card">
+      <h3>Step 7a：想定問答10問（文字隠しランダム音声）</h3>
+      ${qaHtml}
+    </section>
+
+    <section class="card">
+      <h3>Step 7b：台本なし3往復（Gemini 音声モード）</h3>
+      <p class="small muted">仕上げに台本を捨てて、同じ話題で3往復だけフリー会話をします。下のボタンで指示文をコピーし、Geminiの音声モードで話しかけてください。</p>
+      <div class="prompt-box">${esc(P.free_talk_prompt)}</div>
+      <div class="row">
+        <button class="btn primary" data-act="copyFreePrompt">📋 指示文をコピー</button>
+        <a class="btn" href="https://gemini.google.com/" target="_blank" rel="noopener">✨ Geminiを開く</a>
+        <button class="btn ok" data-act="doneStep" data-k="s7">3往復やった！完了</button>
+      </div>
+    </section>
+  `;
+}
+
+/* ===== タブ2: 散歩（耳だけ） ===== */
+function renderWalk(){
+  if (!S.pack) { app.innerHTML = `<div class="card"><p>教材がありません</p></div>`; return; }
+  const P = S.pack;
+  const ps = packState(P.id);
+  const isThis = S.player.kind === "walk" && S.player.id === P.id;
+  const playing = isThis && !au.paused;
+
+  app.innerHTML = `
+    <header class="hdr">
+      <div><h1>散歩レッスン（耳だけ）</h1><p>ポケットに入れたまま、今週の1本を13〜15分で総ざらい</p></div>
+      <span class="pill">再生 ${ps.walkDone || 0}回</span>
+    </header>
+
+    <section class="card">
+      <div class="between">
+        <div>
+          <span class="pill warm">${esc(P.week_label)}</span>
+          <h2 style="font-size:18px;margin-top:5px">${esc(P.title)}</h2>
+          <p class="xs muted">約${Math.round(P.audio.walk_sec / DB.rate / 60)}分（${DB.rate.toFixed(1)}倍時）</p>
+        </div>
+      </div>
+
+      <div class="cue-box" id="walkCueBox">
+        <span class="cue-lab" id="cueLab">${isThis ? "再生中" : "待機中"}</span>
+        <div class="cue-txt" id="cueTxt">${DB.hideWalkSub ? "無文字モード（耳だけで練習）" : "再生するとここにガイドが出ます"}</div>
+        <div class="cue-sub" id="cueSub">①無文字3回 → ②モノマネ3回 → ③ロールプレイ → ④想定問答10問</div>
+      </div>
+
+      <input class="seek" id="walkSeek" type="range" min="0" max="${Math.floor(P.audio.walk_sec)}" value="${isThis ? Math.floor(au.currentTime) : Math.floor(ps.walkPos || 0)}" aria-label="再生位置">
+      <div class="tm"><span id="walkCur">${fmt(isThis ? au.currentTime : ps.walkPos || 0)}</span><span id="walkDur">${fmt(P.audio.walk_sec)}</span></div>
+
+      <div class="row" style="justify-content:center">
+        <button class="btn" data-act="seekBack">15秒戻る</button>
+        <button class="btn primary" id="mainPlayBtn" data-act="playWalk" style="min-width:140px">${playing ? "⏸ 一時停止" : "▶ 再生する"}</button>
+        <button class="btn" data-act="seekFwd">15秒進む</button>
+      </div>
+
+      <div class="between" style="border-top:1px solid var(--line);padding-top:10px">
+        <div class="row">
+          <span class="small muted">速さ</span>
+          <button class="btn sm" data-act="rateDn">−</button>
+          <b class="small">${DB.rate.toFixed(1)}倍</b>
+          <button class="btn sm" data-act="rateUp">＋</button>
+        </div>
+        <button class="btn sm" data-act="toggleWalkSub">${DB.hideWalkSub ? "👁 字幕を表示する" : "🙈 無文字モードに戻す"}</button>
+      </div>
+    </section>
+
+    <section class="card soft">
+      <h3 style="font-size:15px">この音声の流れ</h3>
+      <p class="small muted">1. 無文字リスニング（3回通し）<br>2. モノマネ音読（1文×3回リピート＋真似る間）<br>3. 相手役ロールプレイ（相手セリフ→自分の番の無音→お手本）<br>4. 想定問答10問ランダム出題（質問→即答の間→回答例）</p>
+    </section>
+  `;
+}
+
+/* ===== タブ3: 基礎型（旧16本アーカイブ） ===== */
+function renderLegacy(){
+  app.innerHTML = `
+    <header class="hdr">
+      <div><h1>基礎型アーカイブ（旧16本）</h1><p>これまでの64個の基礎型レッスンもそのまま聴けます</p></div>
+      <div class="row"><button class="btn sm" data-act="rateDn">−</button><b class="small">${DB.rate.toFixed(1)}倍</b><button class="btn sm" data-act="rateUp">＋</button></div>
+    </header>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      ${LEGACY_LESSONS.map(L => {
+        const lg = DB.legacy[L.no] || { done:0, pos:0 };
+        const cur = S.player.kind === "legacy" && S.player.id === L.no;
+        const playing = cur && !au.paused;
+        return `
+          <button class="litem ${cur?"cur":""} ${playing?"playing":""}" data-act="playLegacy" data-no="${L.no}">
+            <span class="ico">${playing ? "⏸" : "▶"}</span>
+            <div>
+              <b style="display:block;font-size:15px">基礎レッスン ${L.no}</b>
+              <span class="en xs muted" style="display:block">${L.pats.map(esc).join(" ・ ")}</span>
+            </div>
+            <div style="text-align:right" class="xs muted">
+              約${Math.round(L.sec / DB.rate / 60)}分<br>
+              <span class="pill ${lg.done>=10?"ok":""}" style="margin-top:3px">${lg.done ? lg.done + "回" : "未再生"}</span>
+            </div>
+          </button>
+        `;
+      }).join("")}
+    </div>
+  `;
+}
+
+/* ===== タブ4: 記録・新しい1本を作る ===== */
+function renderLog(){
+  const totalDays = Object.keys(DB.activeDays).length;
+  const totalWalk = Object.values(DB.packs).reduce((a, p) => a + (p.walkDone || 0), 0);
+  app.innerHTML = `
+    <header class="hdr">
+      <div><h1>記録・新しい1本を作る</h1><p>月4本・週1本のペースで自分の英語を増やします</p></div>
+    </header>
+
+    <section class="card">
+      <div class="stat-grid">
+        <div class="stat-box"><b>${calcStreak()}日</b><span>連続学習</span></div>
+        <div class="stat-box"><b>${totalDays}日</b><span>累計学習日</span></div>
+        <div class="stat-box"><b>${totalWalk}回</b><span>散歩再生</span></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h3>新しい「今週の1本」を追加する方法</h3>
+      <p class="small muted">週に1回、NHKラジオ英語講座（基礎英語1・2など）の気になる回のスクショを撮って、Antigravityのチャットに送るだけでOKです。</p>
+      <ol class="small" style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px">
+        <li>NHKテキストのスクショ（または話したい話題）をAntigravityへ送る</li>
+        <li>AIからの質問（最大5問）に日本語で答える</li>
+        <li>AIが「自分ごと対話・4コマ漫画・散歩MP3・想定問答10問」を自動生成してこのアプリへ追加します</li>
+      </ol>
+    </section>
+
+    <section class="card">
+      <h3>記録のバックアップ</h3>
+      <p class="small muted">記録はこの端末のブラウザ内に保存されています。機種変などの前に書き出せます。</p>
+      <div class="row">
+        <button class="btn" data-act="exportDb">記録をコピー</button>
+        <button class="btn" data-act="importDb">記録を読み込む</button>
+      </div>
+    </section>
+  `;
+}
+
+/* ===== ロールプレイ進行 ===== */
+function startRp(){
+  if (!S.pack) return;
+  stopFx(); au.pause();
+  clearInterval(S.rpTimer);
+  S.rp = { idx:0, startMs:0, times:[], done:false, revealed:false };
+  render();
+  playRpStep();
+}
+function playRpStep(){
+  const R = S.rp, P = S.pack;
+  if (!R || !P || R.done) return;
+  clearInterval(S.rpTimer);
+  const line = P.dialogue[R.idx];
+  if (!line) { R.done = true; markStep("s6"); render(); return; }
+  if (line.speaker === "partner") {
+    playFx(P.audio.lines[R.idx], DB.rate);
+    fx.onended = () => {
+      if (!S.rp || S.rp.idx !== R.idx) return;
+      R.idx++;
+      R.revealed = false;
+      render();
+      playRpStep();
+    };
+  } else {
+    R.startMs = Date.now();
+    S.rpTimer = setInterval(() => {
+      const el = document.getElementById("rpClock");
+      if (el && S.rp) el.textContent = ((Date.now() - S.rp.startMs) / 1000).toFixed(1) + "秒";
+    }, 100);
+  }
+}
+
+/* ===== イベント処理 ===== */
+document.querySelector(".bnav").addEventListener("click", e => {
+  const b = e.target.closest("button[data-tab]");
+  if (!b) return;
+  clearInterval(S.rpTimer);
+  stopFx();
+  S.rp = null;
+  S.tab = b.dataset.tab;
+  render();
+  window.scrollTo(0, 0);
+});
+
+app.addEventListener("change", e => {
+  if (e.target.id === "packSel") loadPack(e.target.value);
+  if (e.target.id === "walkSeek" && S.player.kind === "walk") au.currentTime = Number(e.target.value);
+});
+
+app.addEventListener("click", e => {
+  const st = e.target.closest("button[data-step]");
+  if (st) { clearInterval(S.rpTimer); stopFx(); S.rp = null; S.step = Number(st.dataset.step); render(); return; }
+
+  const b = e.target.closest("[data-act]");
+  if (!b) return;
+  const act = b.dataset.act;
+  const P = S.pack;
+
+  if (act === "playListen" && P) {
+    startMainAudio("listen", P.id, "無文字リスニング：" + P.title, P.audio.normal, "");
+  } else if (act === "revealText") {
+    S.listenRevealed = true; render();
+  } else if (act === "hideText") {
+    S.listenRevealed = false; render();
+  } else if (act === "quiz") {
+    S.quizAns[Number(b.dataset.qi)] = Number(b.dataset.oi); render();
+  } else if (act === "playLine" && P) {
+    playFx(P.audio.lines[Number(b.dataset.i)], DB.rate);
+  } else if (act === "rep3Line" && P) {
+    playFxRepeat3(P.audio.lines[Number(b.dataset.i)], DB.rate);
+  } else if (act === "playMono" && P) {
+    startMainAudio("monomane", P.id, "モノマネ音読：" + P.title, P.audio.monomane, P.audio.monomane_cues);
+  } else if (act === "comicHint") {
+    const i = Number(b.dataset.i);
+    S.comicReveal[i] = ((S.comicReveal[i] || 0) + 1) % 3;
+    render();
+  } else if (act === "doneStep") {
+    markStep(b.dataset.k);
+    toast("完了を記録しました！");
+    if (b.dataset.next) { S.step = Number(b.dataset.next); window.scrollTo(0, 0); }
+    render();
+  } else if (act === "rpStart") {
+    startRp();
+  } else if (act === "rpStop") {
+    clearInterval(S.rpTimer); stopFx(); S.rp = null; render();
+  } else if (act === "rpReveal" && P && S.rp) {
+    S.rp.revealed = true;
+    playFx(P.audio.lines[S.rp.idx], DB.rate);
+    render();
+  } else if (act === "rpNext" && P && S.rp) {
+    clearInterval(S.rpTimer);
+    if (S.rp.startMs) S.rp.times.push((Date.now() - S.rp.startMs) / 1000);
+    S.rp.idx++;
+    S.rp.revealed = false;
+    if (S.rp.idx >= P.dialogue.length) { S.rp.done = true; markStep("s6"); render(); }
+    else { render(); playRpStep(); }
+  } else if (act === "qaStart" && P) {
+    const order = P.qa10.map((_, i) => i).sort(() => Math.random() - 0.5);
+    S.qa = { order, pos:0, revealed:false, ok:[], ng:[] };
+    render();
+    playFx(P.audio.qa_q[order[0]], DB.rate);
+  } else if (act === "qaRetryNg" && P && S.qa) {
+    const order = [...S.qa.ng].sort(() => Math.random() - 0.5);
+    S.qa = { order, pos:0, revealed:false, ok:[], ng:[] };
+    render();
+    playFx(P.audio.qa_q[order[0]], DB.rate);
+  } else if (act === "qaPlayQ" && P) {
+    playFx(P.audio.qa_q[Number(b.dataset.qi)], DB.rate);
+  } else if (act === "qaPlayA" && P) {
+    playFx(P.audio.qa_a[Number(b.dataset.qi)], DB.rate);
+  } else if (act === "qaReveal" && S.qa) {
+    S.qa.revealed = true; render();
+  } else if (act === "qaJudge" && P && S.qa) {
+    const qi = S.qa.order[S.qa.pos];
+    if (b.dataset.ok === "1") S.qa.ok.push(qi); else S.qa.ng.push(qi);
+    S.qa.pos++; S.qa.revealed = false;
+    if (S.qa.pos >= S.qa.order.length) { markStep("s7"); toast("想定問答10問おつかれさまでした！"); render(); }
+    else { render(); playFx(P.audio.qa_q[S.qa.order[S.qa.pos]], DB.rate); }
+  } else if (act === "copyFreePrompt" && P) {
+    navigator.clipboard?.writeText(P.free_talk_prompt).then(() => toast("Gemini用の指示文をコピーしました")).catch(() => toast("コピーできませんでした"));
+  } else if (act === "playWalk" && P) {
+    const pos = packState(P.id).walkPos || 0;
+    startMainAudio("walk", P.id, "散歩：" + P.title, P.audio.walk, P.audio.walk_cues, pos);
+  } else if (act === "seekBack") {
+    au.currentTime = Math.max(0, au.currentTime - 15);
+  } else if (act === "seekFwd") {
+    au.currentTime = Math.min(au.duration || 0, au.currentTime + 15);
+  } else if (act === "toggleWalkSub") {
+    DB.hideWalkSub = !DB.hideWalkSub; saveDB(); S.player.cueIdx = -2; render(); updateCueUi();
+  } else if (act === "rateDn") {
+    DB.rate = Math.max(0.5, Math.round((DB.rate - 0.1) * 10) / 10); applyRate(); saveDB(); render();
+  } else if (act === "rateUp") {
+    DB.rate = Math.min(1.5, Math.round((DB.rate + 0.1) * 10) / 10); applyRate(); saveDB(); render();
+  } else if (act === "playLegacy") {
+    const no = Number(b.dataset.no);
+    const pad = String(no).padStart(2, "0");
+    const pos = DB.legacy[no]?.pos || 0;
+    startMainAudio("legacy", no, "基礎レッスン" + no, `legacy_walk/lesson${pad}.mp3`, `legacy_walk/lesson${pad}.json`, pos);
+  } else if (act === "exportDb") {
+    navigator.clipboard?.writeText(JSON.stringify(DB)).then(() => toast("学習記録をコピーしました")).catch(() => toast("コピーに失敗しました"));
+  } else if (act === "importDb") {
+    const raw = prompt("バックアップした記録JSONを貼り付けてください");
+    if (!raw) return;
+    try {
+      const parsed = JSON.parse(raw);
+      if (isObj(parsed)) { DB = normalizeDB({ ...DB, ...parsed }); saveDB(); render(); toast("記録を読み込みました"); }
+      else toast("JSONの形式が正しくありません");
+    } catch { toast("JSONの形式が正しくありません"); }
+  }
+});
+
+loadIndex();
+</script>
+</body>
+</html>

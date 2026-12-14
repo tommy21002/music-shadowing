@@ -1,0 +1,240 @@
+{
+  "id": "2026w51_weekend_family",
+  "week_label": "第1週（ELLLO A1-23）",
+  "title": "週末の家族時間と健康習慣",
+  "source_info": "ELLLO Sound Grammar A1-23 (Past Tense / Conversation 2)",
+  "key_phrases": [
+    "Did you do anything this weekend?",
+    "I did. I went to ~",
+    "What did you do there?",
+    "Did you eat anything good?",
+    "I didn't order ~",
+    "I'm trying to ~ lately"
+  ],
+  "dialogue": [
+    {
+      "speaker": "partner",
+      "name": "Ken",
+      "en": "Did you do anything this weekend?",
+      "ja": "今週末は何かした？",
+      "note": "Did you do anything ~?＝何かした？（過去形の定番質問）"
+    },
+    {
+      "speaker": "me",
+      "name": "Tommy",
+      "en": "I did. I went to a big park with my family.",
+      "ja": "うん、家族と大きな公園に行ったよ。",
+      "note": "Yes, I did. を短く I did. と返すと自然"
+    },
+    {
+      "speaker": "partner",
+      "name": "Ken",
+      "en": "Oh, yeah? What did you do there?",
+      "ja": "そうなんだ！そこで何をしたの？",
+      "note": "Oh, yeah?＝そうなんだ？（会話の相づち）"
+    },
+    {
+      "speaker": "me",
+      "name": "Tommy",
+      "en": "We walked around, and I played with my kids.",
+      "ja": "歩き回って、子どもたちと遊んだよ。",
+      "note": "walk around＝あちこち歩き回る"
+    },
+    {
+      "speaker": "partner",
+      "name": "Ken",
+      "en": "That sounds fun! Did you eat anything good?",
+      "ja": "楽しそうだね！何かおいしいもの食べた？",
+      "note": "anything good＝何かおいしいもの（形容詞が後ろ）"
+    },
+    {
+      "speaker": "me",
+      "name": "Tommy",
+      "en": "We had lunch at a cafe, but I didn't order dessert.",
+      "ja": "カフェでランチを食べたけど、デザートは頼まなかったんだ。",
+      "note": "have lunch＝ランチを食べる / order＝注文する"
+    },
+    {
+      "speaker": "partner",
+      "name": "Ken",
+      "en": "Really? Why didn't you get dessert?",
+      "ja": "本当に？どうしてデザートを頼まなかったの？",
+      "note": "Why didn't you ~?＝どうして〜しなかったの？"
+    },
+    {
+      "speaker": "me",
+      "name": "Tommy",
+      "en": "I'm trying to eat less sugar lately to stay healthy.",
+      "ja": "健康でいるために、最近甘いものを控えるようにしてるんだ。",
+      "note": "I'm trying to ~＝〜しようと心がけている / less sugar＝砂糖を少なめに"
+    }
+  ],
+  "comprehension_quiz": [
+    {
+      "q": "週末に誰とどこへ行きましたか？",
+      "options": [
+        "友達と電車で街へ行った",
+        "家族と大きな公園へ行った",
+        "1人で山へハイキングに行った"
+      ],
+      "answer": 1
+    },
+    {
+      "q": "カフェで注文しなかったものは何ですか？",
+      "options": [
+        "ランチ",
+        "コーヒー",
+        "デザート"
+      ],
+      "answer": 2
+    },
+    {
+      "q": "最近心がけていることは何ですか？",
+      "options": [
+        "健康のために甘いものを控えること",
+        "お金を節約すること",
+        "毎朝早く起きること"
+      ],
+      "answer": 0
+    }
+  ],
+  "comics": [
+    {
+      "panel": 1,
+      "scene": "週明けに友人のKenが週末の予定を聞いている場面",
+      "partner_en": "Did you do anything this weekend?",
+      "my_en": "I did. I went to a big park with my family.",
+      "my_ja": "うん、家族と大きな公園に行ったよ。"
+    },
+    {
+      "panel": 2,
+      "scene": "Kenが興味津々で公園で何をしたか聞いている場面",
+      "partner_en": "Oh, yeah? What did you do there?",
+      "my_en": "We walked around, and I played with my kids.",
+      "my_ja": "歩き回って、子どもたちと遊んだよ。"
+    },
+    {
+      "panel": 3,
+      "scene": "Kenが楽しそうに、おいしいものを食べたか聞いている場面",
+      "partner_en": "That sounds fun! Did you eat anything good?",
+      "my_en": "We had lunch at a cafe, but I didn't order dessert.",
+      "my_ja": "カフェでランチを食べたけど、デザートは頼まなかったんだ。"
+    },
+    {
+      "panel": 4,
+      "scene": "Kenが驚いてデザートの理由を聞き、Tommyが笑顔で健康習慣を語る場面",
+      "partner_en": "Really? Why didn't you get dessert?",
+      "my_en": "I'm trying to eat less sugar lately to stay healthy.",
+      "my_ja": "健康でいるために、最近甘いものを控えるようにしてるんだ。"
+    }
+  ],
+  "qa10": [
+    {
+      "q_en": "Did you do anything this weekend?",
+      "q_ja": "今週末は何かした？",
+      "hint_a_en": "I did. I went to a big park with my family.",
+      "hint_a_ja": "うん、家族と大きな公園に行ったよ。"
+    },
+    {
+      "q_en": "Who did you go to the park with?",
+      "q_ja": "誰と公園に行ったの？",
+      "hint_a_en": "I went there with my family.",
+      "hint_a_ja": "家族と一緒に行ったよ。"
+    },
+    {
+      "q_en": "What did you do at the park?",
+      "q_ja": "公園では何をしたの？",
+      "hint_a_en": "We walked around, and I played with my kids.",
+      "hint_a_ja": "歩き回って、子どもたちと遊んだよ。"
+    },
+    {
+      "q_en": "Did your kids have fun?",
+      "q_ja": "子どもたちは楽しんでいた？",
+      "hint_a_en": "Yes, they had a great time.",
+      "hint_a_ja": "うん、すごく楽しんでいたよ。"
+    },
+    {
+      "q_en": "Where did you have lunch?",
+      "q_ja": "ランチはどこで食べたの？",
+      "hint_a_en": "We had lunch at a cafe near the park.",
+      "hint_a_ja": "公園の近くのカフェで食べたよ。"
+    },
+    {
+      "q_en": "Did you order any dessert?",
+      "q_ja": "デザートは何か頼んだの？",
+      "hint_a_en": "No, I didn't order dessert.",
+      "hint_a_ja": "ううん、デザートは頼まなかったよ。"
+    },
+    {
+      "q_en": "Why didn't you eat dessert?",
+      "q_ja": "どうしてデザートを食べなかったの？",
+      "hint_a_en": "Because I'm trying to eat less sugar lately.",
+      "hint_a_ja": "最近甘いものを控えるようにしているからだよ。"
+    },
+    {
+      "q_en": "Are you doing anything else to stay healthy?",
+      "q_ja": "健康のために他にも何かしているの？",
+      "hint_a_en": "Yes, I walk every day and do light workouts.",
+      "hint_a_ja": "うん、毎日歩いて軽い筋トレもしているよ。"
+    },
+    {
+      "q_en": "What do you usually do on weekends?",
+      "q_ja": "普段の週末は何をしているの？",
+      "hint_a_en": "I usually spend time with my family.",
+      "hint_a_ja": "普段は家族と過ごしているよ。"
+    },
+    {
+      "q_en": "Do you want to go to that park again?",
+      "q_ja": "またその公園に行きたい？",
+      "hint_a_en": "Yes, I'd love to go there again next month.",
+      "hint_a_ja": "うん、また来月行きたいな。"
+    }
+  ],
+  "free_talk_prompt": "これから「週末の家族との過ごし方と健康習慣」というトピックで、英語で3往復だけフリートークの練習をしてください。\n・中学1〜2年生レベルの短い英語（過去形中心）で、ゆっくり話してください。\n・あなたは友人のKen役で、1回につき質問を1つだけしてください。\n・私が答えたら短く反応して、次の質問をしてください。\n・3往復終わったら、日本語で良かった点と、より自然な言い方を1つだけ教えてください。\nまずはあなたから最初の一言（Did you do anything this weekend? など）をお願いします。",
+  "has_comic": false,
+  "audio": {
+    "normal": "data/2026w51_weekend_family/dialogue_normal.mp3",
+    "normal_sec": 30.64,
+    "monomane": "data/2026w51_weekend_family/monomane.mp3",
+    "monomane_sec": 194.92,
+    "monomane_cues": "data/2026w51_weekend_family/monomane_cues.json",
+    "walk": "data/2026w51_weekend_family/walk_full.mp3",
+    "walk_sec": 595.01,
+    "walk_cues": "data/2026w51_weekend_family/walk_cues.json",
+    "lines": [
+      "data/2026w51_weekend_family/line_00.mp3",
+      "data/2026w51_weekend_family/line_01.mp3",
+      "data/2026w51_weekend_family/line_02.mp3",
+      "data/2026w51_weekend_family/line_03.mp3",
+      "data/2026w51_weekend_family/line_04.mp3",
+      "data/2026w51_weekend_family/line_05.mp3",
+      "data/2026w51_weekend_family/line_06.mp3",
+      "data/2026w51_weekend_family/line_07.mp3"
+    ],
+    "qa_q": [
+      "data/2026w51_weekend_family/q_00.mp3",
+      "data/2026w51_weekend_family/q_01.mp3",
+      "data/2026w51_weekend_family/q_02.mp3",
+      "data/2026w51_weekend_family/q_03.mp3",
+      "data/2026w51_weekend_family/q_04.mp3",
+      "data/2026w51_weekend_family/q_05.mp3",
+      "data/2026w51_weekend_family/q_06.mp3",
+      "data/2026w51_weekend_family/q_07.mp3",
+      "data/2026w51_weekend_family/q_08.mp3",
+      "data/2026w51_weekend_family/q_09.mp3"
+    ],
+    "qa_a": [
+      "data/2026w51_weekend_family/a_00.mp3",
+      "data/2026w51_weekend_family/a_01.mp3",
+      "data/2026w51_weekend_family/a_02.mp3",
+      "data/2026w51_weekend_family/a_03.mp3",
+      "data/2026w51_weekend_family/a_04.mp3",
+      "data/2026w51_weekend_family/a_05.mp3",
+      "data/2026w51_weekend_family/a_06.mp3",
+      "data/2026w51_weekend_family/a_07.mp3",
+      "data/2026w51_weekend_family/a_08.mp3",
+      "data/2026w51_weekend_family/a_09.mp3"
+    ]
+  },
+  "comic_image": ""
+}

@@ -1,0 +1,22 @@
+{
+  "packs": [
+    {
+      "id": "2026w51_weekend_family",
+      "title": "週末の家族時間と健康習慣",
+      "week_label": "第1週（ELLLO A1-23）",
+      "source_info": "ELLLO Sound Grammar A1-23 (Past Tense / Conversation 2)",
+      "walk_sec": 595.01,
+      "has_comic": false,
+      "path": "data/2026w51_weekend_family/pack.json"
+    },
+    {
+      "id": "2026w50_morning_walk",
+      "title": "毎朝の散歩と英語習慣",
+      "week_label": "第1週サンプル",
+      "source_info": "基礎英語1〜2相当（習慣・理由・やり方を話す表現）",
+      "walk_sec": 644.19,
+      "has_comic": true,
+      "path": "data/2026w50_morning_walk/pack.json"
+    }
+  ]
+}
