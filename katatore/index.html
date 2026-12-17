@@ -150,7 +150,7 @@ body.has-mini .wrap{padding-bottom:calc(var(--nav-h) + 170px + env(safe-area-ins
 .mini-meta span{display:block;font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
 
 /* 下部タブバー */
-.bnav{position:fixed;left:0;right:0;bottom:0;height:calc(var(--nav-h) + env(safe-area-inset-bottom,0px));padding-bottom:env(safe-area-inset-bottom,0px);background:var(--surface);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);z-index:30}
+.bnav{position:fixed;left:0;right:0;bottom:0;height:calc(var(--nav-h) + env(safe-area-inset-bottom,0px));padding-bottom:env(safe-area-inset-bottom,0px);background:var(--surface);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(3,1fr);z-index:30}
 .bnav button{border:0;background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;font-weight:700;color:var(--muted);padding:6px 2px}
 .bnav button .ic{font-size:20px;line-height:1}
 .bnav button[aria-current="page"]{color:var(--accent)}
@@ -183,7 +183,6 @@ body.has-mini .wrap{padding-bottom:calc(var(--nav-h) + 170px + env(safe-area-ins
 <nav class="bnav" aria-label="メインメニュー">
   <button data-tab="week" aria-current="page"><span class="ic">🎯</span><span>今週の1本</span></button>
   <button data-tab="walk"><span class="ic">🚶</span><span>散歩</span></button>
-  <button data-tab="legacy"><span class="ic">📚</span><span>基礎型16</span></button>
   <button data-tab="log"><span class="ic">📈</span><span>記録・追加</span></button>
 </nav>
 
@@ -193,24 +192,6 @@ body.has-mini .wrap{padding-bottom:calc(var(--nav-h) + 170px + env(safe-area-ins
 
 <script>
 const DB_KEY = "jibungoto_katatore_v2";
-const LEGACY_LESSONS = [
-  { no:1, sec:728, pats:["I want to ~","I've been ~ing lately","I'm going to ~","I decided to ~"] },
-  { no:2, sec:718, pats:["I'm thinking about ~ing","I'm looking forward to ~","I can't wait to ~","I feel like ~ing"] },
-  { no:3, sec:728, pats:["I have to ~","I'm trying to ~","I used to ~","I forgot to ~"] },
-  { no:4, sec:729, pats:["I was about to ~","I'm not used to ~","Have you ever ~?","I've never ~"] },
-  { no:5, sec:729, pats:["Can you ~?","Could you ~?","Can I ~?","I'm really into ~"] },
-  { no:6, sec:720, pats:["Do you want to ~?","Let's ~","Why don't we ~?","How about ~?"] },
-  { no:7, sec:724, pats:["I think ~","I don't think ~","What do you think about ~?","It's hard to ~"] },
-  { no:8, sec:728, pats:["I'm good at ~","I'm glad ~","I'm sorry for ~","Thank you for ~"] },
-  { no:9, sec:724, pats:["I just ~","I've already ~","I haven't ~ yet","I've been to ~"] },
-  { no:10, sec:724, pats:["I'm worried about ~","I'm excited about ~","I'm tired of ~","I'm afraid ~"] },
-  { no:11, sec:728, pats:["Do you know ~?","Is it okay if I ~?","Do you mind if I ~?","Would you like ~?"] },
-  { no:12, sec:722, pats:["I'd like to ~","You should ~","You don't have to ~","I was wondering if ~"] },
-  { no:13, sec:720, pats:["It looks like ~","It depends on ~","I'm not sure ~","I wish I could ~"] },
-  { no:14, sec:718, pats:["It takes ~","I usually ~","I'm in the middle of ~","It's time to ~"] },
-  { no:15, sec:728, pats:["That's why ~","The problem is ~","I'm sure ~","Let me ~"] },
-  { no:16, sec:723, pats:["Where can I ~?","Is there ~ near here?","How long does it take to ~?","I'm looking for ~"] }
-];
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
 const fmt = s => { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
@@ -418,14 +399,6 @@ au.addEventListener("ended", () => {
     saveDB();
     toast(`散歩フルパック ${ps.walkDone}回目 完了！`);
     render();
-  } else if (S.player.kind === "legacy") {
-    const no = S.player.id;
-    const lg = DB.legacy[no] || (DB.legacy[no] = { done:0, pos:0 });
-    lg.done++; lg.pos = 0;
-    DB.activeDays[today()] = true;
-    saveDB();
-    toast(`基礎型レッスン${no}を${lg.done}回聞きました`);
-    render();
   }
   syncMini();
 });
@@ -433,10 +406,6 @@ au.addEventListener("ended", () => {
 function savePlaybackPos(){
   if (S.player.kind === "walk" && S.pack) {
     packState(S.pack.id).walkPos = au.currentTime;
-    saveDB();
-  } else if (S.player.kind === "legacy") {
-    const lg = DB.legacy[S.player.id] || (DB.legacy[S.player.id] = { done:0, pos:0 });
-    lg.pos = au.currentTime;
     saveDB();
   }
 }
@@ -532,7 +501,6 @@ function render(){
   document.querySelectorAll(".bnav button").forEach(b => b.setAttribute("aria-current", b.dataset.tab === S.tab ? "page" : "false"));
   if (S.tab === "week") renderWeek();
   else if (S.tab === "walk") renderWalk();
-  else if (S.tab === "legacy") renderLegacy();
   else renderLog();
 }
 
@@ -943,37 +911,7 @@ function renderWalk(){
   `;
 }
 
-/* ===== タブ3: 基礎型（旧16本アーカイブ） ===== */
-function renderLegacy(){
-  app.innerHTML = `
-    <header class="hdr">
-      <div><h1>基礎型アーカイブ（旧16本）</h1><p>これまでの64個の基礎型レッスンもそのまま聴けます</p></div>
-      <div class="row"><button class="btn sm" data-act="rateDn">−</button><b class="small">${DB.rate.toFixed(1)}倍</b><button class="btn sm" data-act="rateUp">＋</button></div>
-    </header>
-    <div style="display:flex;flex-direction:column;gap:8px">
-      ${LEGACY_LESSONS.map(L => {
-        const lg = DB.legacy[L.no] || { done:0, pos:0 };
-        const cur = S.player.kind === "legacy" && S.player.id === L.no;
-        const playing = cur && !au.paused;
-        return `
-          <button class="litem ${cur?"cur":""} ${playing?"playing":""}" data-act="playLegacy" data-no="${L.no}">
-            <span class="ico">${playing ? "⏸" : "▶"}</span>
-            <div>
-              <b style="display:block;font-size:15px">基礎レッスン ${L.no}</b>
-              <span class="en xs muted" style="display:block">${L.pats.map(esc).join(" ・ ")}</span>
-            </div>
-            <div style="text-align:right" class="xs muted">
-              約${Math.round(L.sec / DB.rate / 60)}分<br>
-              <span class="pill ${lg.done>=10?"ok":""}" style="margin-top:3px">${lg.done ? lg.done + "回" : "未再生"}</span>
-            </div>
-          </button>
-        `;
-      }).join("")}
-    </div>
-  `;
-}
-
-/* ===== タブ4: 記録・新しい1本を作る ===== */
+/* ===== タブ3: 記録・新しい1本を作る ===== */
 function renderLog(){
   const totalDays = Object.keys(DB.activeDays).length;
   const totalWalk = Object.values(DB.packs).reduce((a, p) => a + (p.walkDone || 0), 0);
@@ -1145,11 +1083,6 @@ app.addEventListener("click", e => {
     DB.rate = Math.max(0.5, Math.round((DB.rate - 0.1) * 10) / 10); applyRate(); saveDB(); render();
   } else if (act === "rateUp") {
     DB.rate = Math.min(1.5, Math.round((DB.rate + 0.1) * 10) / 10); applyRate(); saveDB(); render();
-  } else if (act === "playLegacy") {
-    const no = Number(b.dataset.no);
-    const pad = String(no).padStart(2, "0");
-    const pos = DB.legacy[no]?.pos || 0;
-    startMainAudio("legacy", no, "基礎レッスン" + no, `legacy_walk/lesson${pad}.mp3`, `legacy_walk/lesson${pad}.json`, pos);
   } else if (act === "exportDb") {
     navigator.clipboard?.writeText(JSON.stringify(DB)).then(() => toast("学習記録をコピーしました")).catch(() => toast("コピーに失敗しました"));
   } else if (act === "importDb") {
