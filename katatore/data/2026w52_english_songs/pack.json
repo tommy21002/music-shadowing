@@ -1,0 +1,240 @@
+{
+  "id": "2026w52_english_songs",
+  "week_label": "第2週（音楽と歌詞の再発見）",
+  "title": "英語の曲で学ぶ・歌詞の意味を楽しむ",
+  "source_info": "とみーさんの実体験（英語シャドーイングと音楽の楽しみ方の変化）",
+  "key_phrases": [
+    "What are you working on ~?",
+    "so I can sing ~",
+    "How do you practice ~?",
+    "at 0.8 speed",
+    "I used to just ~",
+    "even Japanese songs feel deeper"
+  ],
+  "dialogue": [
+    {
+      "speaker": "partner",
+      "name": "Ken",
+      "en": "You're always learning something new! What are you working on now?",
+      "ja": "いつも何か新しいことを学んでるね！今はどんなことに取り組んでるの？",
+      "note": "What are you working on?＝今何に取り組んでいるの？"
+    },
+    {
+      "speaker": "me",
+      "name": "Tommy",
+      "en": "I made an app so I can practice singing English songs.",
+      "ja": "英語の曲を歌えるように練習するアプリを作ったんだ。",
+      "note": "so I can ~＝〜できるように"
+    },
+    {
+      "speaker": "partner",
+      "name": "Ken",
+      "en": "That's cool! How do you practice with it?",
+      "ja": "すごいね！それでどうやって練習してるの？",
+      "note": "How do you practice ~?＝どうやって練習してるの？"
+    },
+    {
+      "speaker": "me",
+      "name": "Tommy",
+      "en": "AI explains the lyrics first. Then I listen at 0.8 speed, and next at normal speed.",
+      "ja": "まずAIに歌詞の意味を解説してもらって、0.8倍速で聴いたあと、通常速度で聴くのを繰り返してるよ。",
+      "note": "at 0.8 speed＝0.8倍速で / normal speed＝通常の速さで"
+    },
+    {
+      "speaker": "partner",
+      "name": "Ken",
+      "en": "Does it help you understand the songs better?",
+      "ja": "それで曲のことがもっとよくわかるようになる？",
+      "note": "help you understand ~＝〜を理解するのに役立つ"
+    },
+    {
+      "speaker": "me",
+      "name": "Tommy",
+      "en": "Yes! I used to just copy the sounds, but now I understand the real message.",
+      "ja": "うん！前はただ音を真似してるだけだったけど、今は本当のメッセージがわかるようになったよ。",
+      "note": "I used to ~＝以前は〜していた"
+    },
+    {
+      "speaker": "partner",
+      "name": "Ken",
+      "en": "That must make listening to music much more fun!",
+      "ja": "それなら音楽を聴くのがずっと楽しくなりそうだね！",
+      "note": "much more fun＝ずっと楽しい"
+    },
+    {
+      "speaker": "me",
+      "name": "Tommy",
+      "en": "It really does. Now even Japanese songs feel deeper when I focus on the lyrics.",
+      "ja": "本当にそうなんだ。今は日本語の曲も、歌詞を意識して聴くとより深く感じるようになったよ。",
+      "note": "even ~＝〜でさえ / focus on ~＝〜に意識を向ける"
+    }
+  ],
+  "comprehension_quiz": [
+    {
+      "q": "英語の曲を練習するために最初にAIにやってもらうことは何ですか？",
+      "options": [
+        "作曲してもらう",
+        "歌詞の意味や表現を解説してもらう",
+        "声を変えてもらう"
+      ],
+      "answer": 1
+    },
+    {
+      "q": "曲を聴くときの再生速度の順番はどれですか？",
+      "options": [
+        "0.8倍速のあと、通常速度（1倍）",
+        "2倍速のあと、0.5倍速",
+        "ずっと通常速度だけ"
+      ],
+      "answer": 0
+    },
+    {
+      "q": "この練習を続けて起きた変化は何ですか？",
+      "options": [
+        "音楽を聴かなくなった",
+        "英語だけでなく日本語の曲も歌詞を意識すると深く感じるようになった",
+        "楽器を始めた"
+      ],
+      "answer": 1
+    }
+  ],
+  "comics": [
+    {
+      "panel": 1,
+      "scene": "Kenが今新しく取り組んでいることを聞いている場面",
+      "partner_en": "You're always learning something new! What are you working on now?",
+      "my_en": "I made an app so I can practice singing English songs.",
+      "my_ja": "英語の曲を歌えるように練習するアプリを作ったんだ。"
+    },
+    {
+      "panel": 2,
+      "scene": "Kenが感心して、そのアプリでの練習方法を聞いている場面",
+      "partner_en": "That's cool! How do you practice with it?",
+      "my_en": "AI explains the lyrics first. Then I listen at 0.8 speed, and next at normal speed.",
+      "my_ja": "まずAIに歌詞の意味を解説してもらって、0.8倍速で聴いたあと、通常速度で聴くのを繰り返してるよ。"
+    },
+    {
+      "panel": 3,
+      "scene": "Kenが曲の理解が深まったか聞いている場面",
+      "partner_en": "Does it help you understand the songs better?",
+      "my_en": "Yes! I used to just copy the sounds, but now I understand the real message.",
+      "my_ja": "うん！前はただ音を真似してるだけだったけど、今は本当のメッセージがわかるようになったよ。"
+    },
+    {
+      "panel": 4,
+      "scene": "Kenが楽しそうだねと言い、Tommyが音楽の楽しみ方の変化を語る場面",
+      "partner_en": "That must make listening to music much more fun!",
+      "my_en": "It really does. Now even Japanese songs feel deeper when I focus on the lyrics.",
+      "my_ja": "本当にそうなんだ。今は日本語の曲も、歌詞を意識して聴くとより深く感じるようになったよ。"
+    }
+  ],
+  "qa10": [
+    {
+      "q_en": "What are you working on for English lately?",
+      "q_ja": "最近、英語のために何に取り組んでいますか？",
+      "hint_a_en": "I'm practicing singing English songs using my own app.",
+      "hint_a_ja": "自分のアプリを使って英語の曲を歌う練習をしているよ。"
+    },
+    {
+      "q_en": "How does AI help you with English songs?",
+      "q_ja": "英語の曲の練習でAIはどう役立っていますか？",
+      "hint_a_en": "AI explains the words, expressions, and meaning of the lyrics.",
+      "hint_a_ja": "単語や表現、歌詞の意味を全部解説してくれるんだ。"
+    },
+    {
+      "q_en": "Why do you listen at 0.8 speed first?",
+      "q_ja": "どうして最初に0.8倍速で聴くのですか？",
+      "hint_a_en": "Because it's easier to catch the words and rhythm.",
+      "hint_a_ja": "単語やリズムを聞き取りやすいからだよ。"
+    },
+    {
+      "q_en": "What do you do after listening at 0.8 speed?",
+      "q_ja": "0.8倍速で聴いた後は何をしますか？",
+      "hint_a_en": "I listen at normal speed and repeat it many times.",
+      "hint_a_ja": "通常速度（1倍）で聴いて、それを何度も繰り返すよ。"
+    },
+    {
+      "q_en": "How did you used to listen to English songs?",
+      "q_ja": "以前は英語の曲をどうやって聴いていましたか？",
+      "hint_a_en": "I used to just copy the sounds without knowing the meaning.",
+      "hint_a_ja": "意味がわからないまま、ただ音を真似していたよ。"
+    },
+    {
+      "q_en": "What changed after you learned the lyrics?",
+      "q_ja": "歌詞の意味を知ってから何が変わりましたか？",
+      "hint_a_en": "I started to enjoy the story and message in each song.",
+      "hint_a_ja": "一曲一曲のストーリーやメッセージを楽しめるようになったよ。"
+    },
+    {
+      "q_en": "Did it change how you listen to Japanese songs too?",
+      "q_ja": "日本語の曲の聴き方も変わりましたか？",
+      "hint_a_en": "Yes, I pay more attention to the lyrics and background now.",
+      "hint_a_ja": "うん、歌詞や背景をもっと意識して聴くようになったよ。"
+    },
+    {
+      "q_en": "Why do Japanese songs feel deeper now?",
+      "q_ja": "どうして今、日本語の曲もより深く感じるのですか？",
+      "hint_a_en": "Because I realized every song has its own message.",
+      "hint_a_ja": "それぞれの曲に伝えたいメッセージが詰まっていると再発見したからだよ。"
+    },
+    {
+      "q_en": "Is English already part of your daily routine?",
+      "q_ja": "英会話はもう毎日の習慣になっていますか？",
+      "hint_a_en": "Yes, English practice is already part of my daily habit.",
+      "hint_a_ja": "うん、英会話はもう毎日の習慣になっているよ。"
+    },
+    {
+      "q_en": "Would you like to sing more English songs in the future?",
+      "q_ja": "これからもっといろんな英語の曲を歌いたいですか？",
+      "hint_a_en": "Yes! I want to learn many songs and enjoy their messages.",
+      "hint_a_ja": "うん！いろんな曲を覚えて、メッセージも楽しみたいよ。"
+    }
+  ],
+  "free_talk_prompt": "これから「英語の曲を0.8倍→1倍速で練習するアプリと、歌詞の意味を知って音楽の楽しみ方が変わった体験」というトピックで、英語で3往復だけフリートークの練習をしてください。\n・中学1〜2年生レベルの短い英語で、ゆっくり話してください。\n・あなたは友人のKen役で、1回につき質問を1つだけしてください。\n・私が答えたら短く反応して、次の質問をしてください。\n・3往復終わったら、日本語で良かった点と、より自然な言い方を1つだけ教えてください。\nまずはあなたから最初の一言をお願いします。",
+  "has_comic": true,
+  "audio": {
+    "normal": "data/2026w52_english_songs/dialogue_normal.mp3",
+    "normal_sec": 49.05,
+    "monomane": "data/2026w52_english_songs/monomane.mp3",
+    "monomane_sec": 278.64,
+    "monomane_cues": "data/2026w52_english_songs/monomane_cues.json",
+    "walk": "data/2026w52_english_songs/walk_full.mp3",
+    "walk_sec": 809.94,
+    "walk_cues": "data/2026w52_english_songs/walk_cues.json",
+    "lines": [
+      "data/2026w52_english_songs/line_00.mp3",
+      "data/2026w52_english_songs/line_01.mp3",
+      "data/2026w52_english_songs/line_02.mp3",
+      "data/2026w52_english_songs/line_03.mp3",
+      "data/2026w52_english_songs/line_04.mp3",
+      "data/2026w52_english_songs/line_05.mp3",
+      "data/2026w52_english_songs/line_06.mp3",
+      "data/2026w52_english_songs/line_07.mp3"
+    ],
+    "qa_q": [
+      "data/2026w52_english_songs/q_00.mp3",
+      "data/2026w52_english_songs/q_01.mp3",
+      "data/2026w52_english_songs/q_02.mp3",
+      "data/2026w52_english_songs/q_03.mp3",
+      "data/2026w52_english_songs/q_04.mp3",
+      "data/2026w52_english_songs/q_05.mp3",
+      "data/2026w52_english_songs/q_06.mp3",
+      "data/2026w52_english_songs/q_07.mp3",
+      "data/2026w52_english_songs/q_08.mp3",
+      "data/2026w52_english_songs/q_09.mp3"
+    ],
+    "qa_a": [
+      "data/2026w52_english_songs/a_00.mp3",
+      "data/2026w52_english_songs/a_01.mp3",
+      "data/2026w52_english_songs/a_02.mp3",
+      "data/2026w52_english_songs/a_03.mp3",
+      "data/2026w52_english_songs/a_04.mp3",
+      "data/2026w52_english_songs/a_05.mp3",
+      "data/2026w52_english_songs/a_06.mp3",
+      "data/2026w52_english_songs/a_07.mp3",
+      "data/2026w52_english_songs/a_08.mp3",
+      "data/2026w52_english_songs/a_09.mp3"
+    ]
+  },
+  "comic_image": "data/2026w52_english_songs/comic.jpg"
+}

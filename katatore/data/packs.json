@@ -1,12 +1,21 @@
 {
   "packs": [
     {
+      "id": "2026w52_english_songs",
+      "title": "英語の曲で学ぶ・歌詞の意味を楽しむ",
+      "week_label": "第2週（音楽と歌詞の再発見）",
+      "source_info": "とみーさんの実体験（英語シャドーイングと音楽の楽しみ方の変化）",
+      "walk_sec": 809.94,
+      "has_comic": true,
+      "path": "data/2026w52_english_songs/pack.json"
+    },
+    {
       "id": "2026w51_weekend_family",
-      "title": "週末の家族時間と健康習慣",
+      "title": "週末のホテル泊・お寿司と習慣化",
       "week_label": "第1週（ELLLO A1-23）",
-      "source_info": "ELLLO Sound Grammar A1-23 (Past Tense / Conversation 2)",
-      "walk_sec": 595.01,
-      "has_comic": false,
+      "source_info": "ELLLO Sound Grammar A1-23 (Past Tense / Conversation 2) 自分ごと版",
+      "walk_sec": 779.93,
+      "has_comic": true,
       "path": "data/2026w51_weekend_family/pack.json"
     },
     {
